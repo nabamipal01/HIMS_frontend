@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+@layer utilities {
+  .lg\:clip-path-login {
+    clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
