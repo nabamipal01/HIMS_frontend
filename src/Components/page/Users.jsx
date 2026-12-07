@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
@@ -36,6 +35,9 @@ import CloseIcon from "@mui/icons-material/Close";
 import SearchIcon from "@mui/icons-material/Search";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import AddIcon from "@mui/icons-material/Add";
+import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import Tooltip from "@mui/material/Tooltip";
 
 import {
   getUsers,
@@ -107,10 +109,7 @@ export default function Users() {
       setUsers(data);
 
       // Keep the current page within the available range.
-      const lastPage = Math.max(
-        0,
-        Math.ceil(data.length / rowsPerPage) - 1
-      );
+      const lastPage = Math.max(0, Math.ceil(data.length / rowsPerPage) - 1);
 
       setPage((currentPage) => Math.min(currentPage, lastPage));
 
@@ -226,9 +225,7 @@ export default function Users() {
       const createdUser =
         payload?.user ??
         payload?.results?.[0] ??
-        (payload && !Array.isArray(payload) && payload.id
-          ? payload
-          : null) ??
+        (payload && !Array.isArray(payload) && payload.id ? payload : null) ??
         response.data?.user ??
         (response.data?.id ? response.data : null);
 
@@ -241,7 +238,7 @@ export default function Users() {
       if (rolesToAssign.length > 0) {
         if (!createdUserId) {
           throw new Error(
-            "User was created, but the API did not return the user ID. Please assign roles separately."
+            "User was created, but the API did not return the user ID. Please assign roles separately.",
           );
         }
 
@@ -254,7 +251,7 @@ export default function Users() {
       setSuccess(
         rolesToAssign.length > 0
           ? "User created and roles assigned successfully."
-          : "User created successfully."
+          : "User created successfully.",
       );
 
       resetCreateForm();
@@ -276,8 +273,8 @@ export default function Users() {
             ? "User was created, but role assignment or refresh failed. Check the user's roles before retrying."
             : getErrorMessage(
                 err,
-                "User may have been created, but a follow-up operation failed."
-              )
+                "User may have been created, but a follow-up operation failed.",
+              ),
         );
       } else {
         setError(getErrorMessage(err, "Failed to create user."));
@@ -303,7 +300,9 @@ export default function Users() {
       ];
 
       return values.some((value) =>
-        String(value ?? "").toLowerCase().includes(query)
+        String(value ?? "")
+          .toLowerCase()
+          .includes(query),
       );
     });
   }, [users, search]);
@@ -315,26 +314,31 @@ export default function Users() {
   }, [filteredUsers, page, rowsPerPage]);
 
   // Activate or deactivate a user.
-  const handleToggleStatus = async (user) => {
-    setActionLoading(user.id);
-    setError("");
-    setSuccess("");
+ const handleToggleStatus = async (user) => {
+  if (user.is_superuser) {
+    setError("Superuser account status cannot be changed.");
+    return;
+  }
 
-    try {
-      await updateUserStatus(user.id, !user.is_active);
+  setActionLoading(user.id);
+  setError("");
+  setSuccess("");
 
-      setSuccess(
-        `User ${user.is_active ? "deactivated" : "activated"} successfully.`
-      );
+  try {
+    await updateUserStatus(user.id, !user.is_active);
 
-      await fetchUsers();
-    } catch (err) {
-      console.error("Update status error:", err);
-      setError(getErrorMessage(err, "Failed to update user status."));
-    } finally {
-      setActionLoading(null);
-    }
-  };
+    setSuccess(
+      `User ${user.is_active ? "deactivated" : "activated"} successfully.`
+    );
+
+    await fetchUsers();
+  } catch (err) {
+    console.error("Update status error:", err);
+    setError(getErrorMessage(err, "Failed to update user status."));
+  } finally {
+    setActionLoading(null);
+  }
+};
 
   // Open the role assignment dialog.
   const handleOpenRoles = (user) => {
@@ -412,9 +416,7 @@ export default function Users() {
                 await fetchUsers();
                 setSuccess("Users refreshed successfully.");
               } catch (err) {
-                setError(
-                  getErrorMessage(err, "Failed to refresh users.")
-                );
+                setError(getErrorMessage(err, "Failed to refresh users."));
               }
             }}
           >
@@ -437,131 +439,134 @@ export default function Users() {
 
       {/* Notifications */}
       {error && (
-        <Alert
-          severity="error"
-          sx={{ mb: 2 }}
-          onClose={() => setError("")}
-        >
+        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>
           {error}
         </Alert>
       )}
 
       {success && (
-        <Alert
-          severity="success"
-          sx={{ mb: 2 }}
-          onClose={() => setSuccess("")}
-        >
+        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess("")}>
           {success}
         </Alert>
       )}
 
       {/* Search */}
-     
-{/* Search + actions */}
-<Box
-  sx={{
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 1.5,
-    mb: 2.5,
-    width: "100%",
-  }}
->
-  {/* Search bar */}
-  <Box sx={{ flex: 1, minWidth: 0 }}>
-    <TextField
-      fullWidth
-      size="small"
-      placeholder="Search by name, email, ID or role..."
-      value={search}
-      onChange={(event) => {
-        setSearch(event.target.value);
-        setPage(0);
-      }}
-      InputProps={{
-        startAdornment: (
-          <InputAdornment position="start">
-            <SearchIcon sx={{ color: "#94a3b8" }} />
-          </InputAdornment>
-        ),
-      }}
-      sx={{
-        "& .MuiOutlinedInput-root": {
-          minHeight: 40,
-          borderRadius: 2,
-          bgcolor: "#fff",
-        },
-      }}
-    />
-  </Box>
 
-  {/* Refresh */}
-  <Button
-    variant="outlined"
-    startIcon={<RefreshIcon />}
-    onClick={async () => {
-      setError("");
-      try {
-        await fetchUsers();
-        setSuccess("Users refreshed successfully.");
-      } catch (err) {
-        setError(getErrorMessage(err, "Failed to refresh users."));
-      }
-    }}
-    sx={{
-      minHeight: 40,
-      px: 2,
-      borderRadius: 2,
-      textTransform: "none",
-      whiteSpace: "nowrap",
-      flexShrink: 0,
-      borderColor: "#e2e8f0",
-      color: "#64748b",
-    }}
-  >
-    Refresh
-  </Button>
+      {/* Search + actions */}
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 1.5,
+          mb: 2.5,
+          width: "100%",
+        }}
+      >
+        {/* Search bar */}
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <TextField
+            fullWidth
+            size="small"
+            placeholder="Search by name, email, ID or role..."
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(0);
+            }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon sx={{ color: "#94a3b8" }} />
+                </InputAdornment>
+              ),
+            }}
+            sx={{
+              "& .MuiOutlinedInput-root": {
+                minHeight: 40,
+                borderRadius: 2,
+                bgcolor: "#fff",
+              },
+            }}
+          />
+        </Box>
 
-  {/* Add User */}
-  <Button
-    variant="contained"
-    startIcon={<AddIcon />}
-    onClick={() => {
-      setError("");
-      setSuccess("");
-      setOpenCreateDialog(true);
-    }}
-    sx={{
-      minHeight: 40,
-      px: 2,
-      borderRadius: 2,
-      textTransform: "none",
-      whiteSpace: "nowrap",
-      flexShrink: 0,
-      bgcolor: "#7c3aed",
-      "&:hover": {
-        bgcolor: "#6d28d9",
-      },
-    }}
-  >
-    Add User
-  </Button>
-</Box>
+        {/* Refresh */}
+        <Button
+          variant="outlined"
+          startIcon={<RefreshIcon />}
+          onClick={async () => {
+            setError("");
+            try {
+              await fetchUsers();
+              setSuccess("Users refreshed successfully.");
+            } catch (err) {
+              setError(getErrorMessage(err, "Failed to refresh users."));
+            }
+          }}
+          sx={{
+            minHeight: 40,
+            px: 2,
+            borderRadius: 2,
+            textTransform: "none",
+            whiteSpace: "nowrap",
+            flexShrink: 0,
+            borderColor: "#e2e8f0",
+            color: "#64748b",
+          }}
+        >
+          Refresh
+        </Button>
 
+        {/* Add User */}
+        <Button
+          variant="contained"
+          startIcon={<AddIcon />}
+          onClick={() => {
+            setError("");
+            setSuccess("");
+            setOpenCreateDialog(true);
+          }}
+          sx={{
+            minHeight: 40,
+            px: 2,
+            borderRadius: 2,
+            textTransform: "none",
+            whiteSpace: "nowrap",
+            flexShrink: 0,
+            bgcolor: "#7c3aed",
+            "&:hover": {
+              bgcolor: "#6d28d9",
+            },
+          }}
+        >
+          Add User
+        </Button>
+      </Box>
 
       {/* Users table */}
       <TableContainer component={Paper} variant="outlined">
         <Table>
           <TableHead>
             <TableRow sx={{ backgroundColor: "#f5f7fb" }}>
-              <TableCell><strong>ID</strong></TableCell>
-              <TableCell><strong>Full Name</strong></TableCell>
-              <TableCell><strong>Email</strong></TableCell>
-              <TableCell><strong>Roles</strong></TableCell>
-              <TableCell><strong>Status</strong></TableCell>
-              <TableCell align="center"><strong>Actions</strong></TableCell>
+              <TableCell>
+                <strong>ID</strong>
+              </TableCell>
+              <TableCell>
+                <strong>Full Name</strong>
+              </TableCell>
+              <TableCell>
+                <strong>Email</strong>
+              </TableCell>
+              <TableCell>
+                <strong>Roles</strong>
+              </TableCell>
+              <TableCell>
+                <strong>Status</strong>
+              </TableCell>
+              <TableCell align="center">
+                <strong>Actions</strong>
+              </TableCell>
             </TableRow>
           </TableHead>
 
@@ -598,64 +603,68 @@ export default function Users() {
                     />
                   </TableCell>
 
-                  ```jsx
-<TableCell align="center">
-  <Box
-    sx={{
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 0.5,
-      flexWrap: "wrap",
-    }}
-  >
-    <Button
-      size="small"
-      variant="outlined"
-      startIcon={<VisibilityOutlinedIcon />}
-      onClick={() => handleViewUser(user)}
-      sx={{
-        textTransform: "none",
-        borderRadius: 1.5,
-        borderColor: "#cbd5e1",
-        color: "#475569",
-      }}
-    >
-      View
-    </Button>
+                  <TableCell align="center">
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 0.5,
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        startIcon={<VisibilityOutlinedIcon />}
+                        onClick={() => handleViewUser(user)}
+                        sx={{
+                          textTransform: "none",
+                          borderRadius: 1.5,
+                          borderColor: "#cbd5e1",
+                          color: "#475569",
+                        }}
+                      >
+                        View
+                      </Button>
 
-    <Button
-      size="small"
-      variant="outlined"
-      startIcon={<EditOutlinedIcon />}
-      onClick={() => handleEditUser(user)}
-      sx={{
-        textTransform: "none",
-        borderRadius: 1.5,
-        borderColor: "#ddd6fe",
-        color: "#7c3aed",
-      }}
-    >
-      Update
-    </Button>
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        startIcon={<EditOutlinedIcon />}
+                        onClick={() => handleEditUser(user)}
+                        sx={{
+                          textTransform: "none",
+                          borderRadius: 1.5,
+                          borderColor: "#ddd6fe",
+                          color: "#7c3aed",
+                        }}
+                      >
+                        Update
+                      </Button>
 
-    <Button
-      size="small"
-      variant="outlined"
-      color="error"
-      startIcon={<DeleteOutlineOutlinedIcon />}
-      disabled={actionLoading === user.id}
-      onClick={() => handleDeleteUser(user)}
-      sx={{
-        textTransform: "none",
-        borderRadius: 1.5,
-      }}
-    >
-      Delete
-    </Button>
-  </Box>
-</TableCell>
+                      <Tooltip
+                        title={user.is_active ? "Deactivate User" : "Activate User"}
+                      >
+                        <IconButton
+                          size="small"
+                          color={user.is_active ? "error" : "success"}
+                          disabled={actionLoading === user.id}
+                          onClick={() => handleToggleStatus(user)}
+                          aria-label={
+                            user.is_active ? "Deactivate user" : "Activate user"
+                          }
+                        >
+                          {user.is_active ? (
+                            <BlockOutlinedIcon />
+                          ) : (
+                            <CheckCircleOutlineIcon />
+                          )}
+                        </IconButton>
+                      </Tooltip>
 
+                    </Box>
+                  </TableCell>
                 </TableRow>
               ))
             )}
@@ -667,7 +676,7 @@ export default function Users() {
           count={filteredUsers.length}
           page={Math.min(
             page,
-            Math.max(0, Math.ceil(filteredUsers.length / rowsPerPage) - 1)
+            Math.max(0, Math.ceil(filteredUsers.length / rowsPerPage) - 1),
           )}
           onPageChange={(_, newPage) => setPage(newPage)}
           rowsPerPage={rowsPerPage}
@@ -695,7 +704,6 @@ export default function Users() {
             }}
           >
             Create New User
-
             <IconButton
               onClick={resetCreateForm}
               disabled={creatingUser}
@@ -706,11 +714,7 @@ export default function Users() {
           </DialogTitle>
 
           <DialogContent dividers>
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{ mb: 2 }}
-            >
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
               Enter the new user's account details.
             </Typography>
 
@@ -796,9 +800,7 @@ export default function Users() {
               margin="normal"
               disabled={rolesLoading || creatingUser}
             >
-              <InputLabel id="create-user-roles-label">
-                Roles
-              </InputLabel>
+              <InputLabel id="create-user-roles-label">Roles</InputLabel>
 
               <Select
                 labelId="create-user-roles-label"
@@ -821,9 +823,7 @@ export default function Users() {
               </Select>
 
               {rolesLoading && (
-                <Typography variant="caption">
-                  Loading roles...
-                </Typography>
+                <Typography variant="caption">Loading roles...</Typography>
               )}
 
               {!rolesLoading && roles.length === 0 && (
@@ -876,7 +876,6 @@ export default function Users() {
           }}
         >
           Assign User Roles
-
           <IconButton
             onClick={() => setAssignDialogOpen(false)}
             disabled={savingRoles}

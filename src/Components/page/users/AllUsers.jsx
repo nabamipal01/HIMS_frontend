@@ -14,6 +14,8 @@ import RefreshRoundedIcon    from "@mui/icons-material/RefreshRounded";
 import EditRoundedIcon       from "@mui/icons-material/EditRounded";
 import VisibilityRoundedIcon from "@mui/icons-material/VisibilityRounded";
 import PeopleAltRoundedIcon  from "@mui/icons-material/PeopleAltRounded";
+import PersonOffRoundedIcon from "@mui/icons-material/PersonOffRounded";
+import PersonAddAlt1RoundedIcon from "@mui/icons-material/PersonAddAlt1Rounded";
 
 import { getUsers, createUser, updateUser, updateUserStatus } from "../../APIs/users";
 
@@ -199,13 +201,31 @@ export default function AllUsers() {
                           <EditRoundedIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      <Button variant="outlined" size="small" disabled={actionLoading === u.id}
-                        onClick={() => handleToggle(u.id, u.is_active)}
-                        sx={{ textTransform: "none", borderRadius: 1.5, fontSize: 12, whiteSpace: "nowrap",
-                          borderColor: u.is_active ? "#fecaca" : "#bbf7d0", color: u.is_active ? "#dc2626" : "#16a34a",
-                          "&:hover": { bgcolor: u.is_active ? "#fef2f2" : "#f0fdf4" } }}>
-                        {actionLoading === u.id ? "…" : u.is_active ? "Deactivate" : "Activate"}
-                      </Button>
+                      <Tooltip title={u.is_active ? "Deactivate User" : "Activate User"}>
+                      <span>
+                        <IconButton
+                          size="small"
+                          disabled={actionLoading === u.id}
+                          onClick={() => handleToggle(u.id, u.is_active)}
+                          aria-label={u.is_active ? "Deactivate user" : "Activate user"}
+                          sx={{
+                            borderRadius: 1.5,
+                            color: u.is_active ? "#dc2626" : "#16a34a",
+                            "&:hover": {
+                              bgcolor: u.is_active ? "#fef2f2" : "#f0fdf4",
+                            },
+                          }}
+                        >
+                          {actionLoading === u.id ? (
+                            <CircularProgress size={18} />
+                          ) : u.is_active ? (
+                            <PersonOffRoundedIcon fontSize="small" />
+                          ) : (
+                            <PersonAddAlt1RoundedIcon fontSize="small" />
+                          )}
+                        </IconButton>
+                      </span>
+                    </Tooltip>
                     </Stack>
                   </TableCell>
                 </TableRow>

@@ -40,17 +40,10 @@ const menuItems = [
     icon: <DashboardRoundedIcon />,
   },
   {
-    title: "User Management",
+    title: "User",
+    path: "/users", 
     icon: <PeopleAltRoundedIcon />,
-    children: [
-      { title: "All Users",         path: "/users",             icon: <PeopleAltRoundedIcon /> },
-      // { title: "Front Desk Staff",  path: "/users/front-desk",  icon: <DeskRoundedIcon /> },
-      // { title: "Doctors",           path: "/users/doctors",     icon: <MedicalServicesRoundedIcon /> },
-      // { title: "Nurses",            path: "/users/nurses",      icon: <MonitorHeartRoundedIcon /> },
-      // { title: "Lab Technicians",   path: "/users/lab",         icon: <ScienceRoundedIcon /> },
-      // { title: "Pharmacists",       path: "/users/pharmacists", icon: <MedicationRoundedIcon /> },
-      // { title: "Billing Officers",  path: "/users/billing",     icon: <ReceiptLongRoundedIcon /> },
-    ],
+   
   },
   {
     title: "Roles",
