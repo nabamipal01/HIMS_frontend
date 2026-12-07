@@ -3,7 +3,7 @@ import { Box } from "@mui/material";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 
-export default function DashBoardLayout({ children }) {
+export default function DashboardLayout({ children }) {
   return (
     <Box
       sx={{

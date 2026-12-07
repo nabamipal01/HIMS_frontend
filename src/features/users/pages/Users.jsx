@@ -38,14 +38,8 @@ import AddIcon from "@mui/icons-material/Add";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import Tooltip from "@mui/material/Tooltip";
-
-import {
-  getUsers,
-  createUser,
-  updateUserStatus,
-  getRoles,
-  assignUserRoles,
-} from "../APIs/users";
+import { createUser, getUsers, setUserRoles as assignUserRoles, updateUserStatus, } from "../api/usersApi";
+import { getRoles } from "../../roles/api/rolesApi";
 
 export default function Users() {
   const [users, setUsers] = useState([]);
@@ -272,9 +266,9 @@ export default function Users() {
           createdUserId && rolesToAssign.length > 0
             ? "User was created, but role assignment or refresh failed. Check the user's roles before retrying."
             : getErrorMessage(
-                err,
-                "User may have been created, but a follow-up operation failed.",
-              ),
+              err,
+              "User may have been created, but a follow-up operation failed.",
+            ),
         );
       } else {
         setError(getErrorMessage(err, "Failed to create user."));
@@ -314,31 +308,31 @@ export default function Users() {
   }, [filteredUsers, page, rowsPerPage]);
 
   // Activate or deactivate a user.
- const handleToggleStatus = async (user) => {
-  if (user.is_superuser) {
-    setError("Superuser account status cannot be changed.");
-    return;
-  }
+  const handleToggleStatus = async (user) => {
+    if (user.is_superuser) {
+      setError("Superuser account status cannot be changed.");
+      return;
+    }
 
-  setActionLoading(user.id);
-  setError("");
-  setSuccess("");
+    setActionLoading(user.id);
+    setError("");
+    setSuccess("");
 
-  try {
-    await updateUserStatus(user.id, !user.is_active);
+    try {
+      await updateUserStatus(user.id, !user.is_active);
 
-    setSuccess(
-      `User ${user.is_active ? "deactivated" : "activated"} successfully.`
-    );
+      setSuccess(
+        `User ${user.is_active ? "deactivated" : "activated"} successfully.`
+      );
 
-    await fetchUsers();
-  } catch (err) {
-    console.error("Update status error:", err);
-    setError(getErrorMessage(err, "Failed to update user status."));
-  } finally {
-    setActionLoading(null);
-  }
-};
+      await fetchUsers();
+    } catch (err) {
+      console.error("Update status error:", err);
+      setError(getErrorMessage(err, "Failed to update user status."));
+    } finally {
+      setActionLoading(null);
+    }
+  };
 
   // Open the role assignment dialog.
   const handleOpenRoles = (user) => {
@@ -589,9 +583,9 @@ export default function Users() {
                   <TableCell>
                     {user.roles?.length
                       ? user.roles
-                          .map((role) => role.role_name)
-                          .filter(Boolean)
-                          .join(", ")
+                        .map((role) => role.role_name)
+                        .filter(Boolean)
+                        .join(", ")
                       : "No role assigned"}
                   </TableCell>
 
@@ -789,7 +783,7 @@ export default function Users() {
               }
               helperText={
                 newUser.confirm_password &&
-                newUser.password !== newUser.confirm_password
+                  newUser.password !== newUser.confirm_password
                   ? "Passwords do not match."
                   : "Re-enter the password to confirm it."
               }

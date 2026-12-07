@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import hospital from "../../assets/hospital.png";
+import hospital from "../../../assets/hospital.png";
 import {
   HeartPulse,
   UserRound,
@@ -15,8 +15,8 @@ import {
   ArrowRight,
 } from "lucide-react";
 
-import { useAuth } from "../Context/AuthContext";
-import api, { setCsrfToken } from "../APIs/axios";
+import { getCsrf, login as loginRequest } from "../api/authApi";
+import { useAuth } from "../AuthContext";
 
 const features = [
   { icon: Stethoscope, label: <>Manage<br />Patients</> },
@@ -52,19 +52,12 @@ function Login() {
     setLoading(true);
 
     try {
-      const csrfRes = await api.get("/auth/csrf/");
-      const csrfToken = csrfRes.data?.csrfToken;
+      const csrfToken = await getCsrf();
 
-      if (!csrfToken) {
-        throw new Error("CSRF token not received from server.");
-      }
-      setCsrfToken(csrfToken);
-      // document.cookie = `csrftoken=${csrfToken}; path=/`;
-
-      const response = await api.post(
-        "/auth/login/",
-        { email: form.email, password: form.password },
-        { headers: { "X-CSRFToken": csrfToken } }
+      const response = await loginRequest(
+        form.email,
+        form.password,
+        csrfToken
       );
 
       const { access, user: userData } = response.data.data || {};
@@ -79,6 +72,7 @@ function Login() {
       console.error("Login error:", err.response?.data || err);
 
       const errData = err.response?.data?.error;
+
       setMessage(
         errData?.message ||
         err.response?.data?.message ||

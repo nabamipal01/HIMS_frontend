@@ -12,7 +12,7 @@ import {
   ArrowRight,
   ShieldCheck,
 } from "lucide-react";
-import AuthLayout from "./AuthLayout";
+import AuthLayout from "../../../layouts/AuthLayout";
 
 export default function Registration() {
   const [showPassword, setShowPassword] = useState(false);
@@ -57,7 +57,7 @@ export default function Registration() {
   };
 
   const inputClass =
-  "h-[42px] w-full rounded-[10px]  border border-[#cbd6e7] bg-white pl-[48px] pr-10 text-sm text-slate-800 outline-none transition placeholder:text-[#697c9c] focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
+    "h-[42px] w-full rounded-[10px]  border border-[#cbd6e7] bg-white pl-[48px] pr-10 text-sm text-slate-800 outline-none transition placeholder:text-[#697c9c] focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
 
   return (
     <AuthLayout>
@@ -241,11 +241,10 @@ export default function Registration() {
         {message && (
           <p
             role="status"
-            className={`rounded-lg p-3 text-sm ${
-              error
-                ? "bg-red-50 text-red-700"
-                : "bg-blue-50 text-blue-800"
-            }`}
+            className={`rounded-lg p-3 text-sm ${error
+              ? "bg-red-50 text-red-700"
+              : "bg-blue-50 text-blue-800"
+              }`}
           >
             {message}
           </p>
@@ -270,7 +269,7 @@ export default function Registration() {
         </Link>
       </p>
 
-      
+
     </AuthLayout>
   );
 }

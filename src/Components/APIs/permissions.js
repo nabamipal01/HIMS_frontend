@@ -1,4 +1,4 @@
-import api from "./axios";
+import api from "../../services/api/axios";
 
 // GET /permissions/                     — list all permissions
 // GET /permissions/?module_code=users   — filter by module

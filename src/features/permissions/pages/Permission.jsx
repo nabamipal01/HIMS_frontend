@@ -11,7 +11,7 @@ import SearchRoundedIcon  from "@mui/icons-material/SearchRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import VpnKeyRoundedIcon  from "@mui/icons-material/VpnKeyRounded";
 
-import { getPermissions } from "../APIs/permissions";
+import { getPermissions } from "../api/permissionsApi";
 
 const COLOR = "#2563eb";
 

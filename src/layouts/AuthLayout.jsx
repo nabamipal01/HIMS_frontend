@@ -1,5 +1,5 @@
 
-import hospital from "../../assets/hospital.png";
+import hospital from "../assets/hospital.png";
 import {
   HeartPulse,
   Stethoscope,
@@ -58,9 +58,8 @@ export default function AuthLayout({ children }) {
             {features.map(({ icon: Icon, label }, index) => (
               <div
                 key={index}
-                className={`flex flex-col items-center justify-center gap-3 px-2 text-center text-white ${
-                  index !== 0 ? "border-l border-white/35" : ""
-                }`}
+                className={`flex flex-col items-center justify-center gap-3 px-2 text-center text-white ${index !== 0 ? "border-l border-white/35" : ""
+                  }`}
               >
                 <Icon size={35} strokeWidth={2} />
                 <span className="text-sm font-medium leading-5 xl:text-base">

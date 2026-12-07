@@ -1,4 +1,4 @@
-import api from "./axios";
+import api from "../../services/api/axios";
 
 // GET  /roles/              — list all roles (supports ?is_active=&search=)
 export const getRoles = (params) => api.get("/roles/", { params });

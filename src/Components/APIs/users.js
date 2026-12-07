@@ -1,4 +1,4 @@
-import api from "./axios";
+import api from "../../services/api/axios";
 
 // GET  /users/              — list all users
 export const getUsers = () => api.get("/users/");
