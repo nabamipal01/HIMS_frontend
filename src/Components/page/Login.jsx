@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import hospital from "../../assets/hospital.png";
 import {
   HeartPulse,
@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../Context/AuthContext";
-import api from "../APIs/axios";
+import api, { setCsrfToken } from "../APIs/axios";
 
 const features = [
   { icon: Stethoscope, label: <>Manage<br />Patients</> },
@@ -29,8 +29,14 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [form, setForm] = useState({ email: "", password: "" });
-  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [searchParams] = useSearchParams();
+
+  const [message, setMessage] = useState(() => {
+    return searchParams.get("reason") === "session_expired"
+      ? "Your session has expired. Please log in again."
+      : "";
+  });
 
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -47,17 +53,13 @@ function Login() {
 
     try {
       const csrfRes = await api.get("/auth/csrf/");
-      const csrfToken =
-        csrfRes.data?.csrfToken ||
-        csrfRes.data?.csrf_token ||
-        csrfRes.data?.token ||
-        csrfRes.data?.data?.csrfToken;
+      const csrfToken = csrfRes.data?.csrfToken;
 
       if (!csrfToken) {
         throw new Error("CSRF token not received from server.");
       }
-
-      document.cookie = `csrftoken=${csrfToken}; path=/`;
+      setCsrfToken(csrfToken);
+      // document.cookie = `csrftoken=${csrfToken}; path=/`;
 
       const response = await api.post(
         "/auth/login/",
@@ -79,10 +81,10 @@ function Login() {
       const errData = err.response?.data?.error;
       setMessage(
         errData?.message ||
-          err.response?.data?.message ||
-          err.response?.data?.detail ||
-          err.message ||
-          "Login failed. Please check your credentials."
+        err.response?.data?.message ||
+        err.response?.data?.detail ||
+        err.message ||
+        "Login failed. Please check your credentials."
       );
     } finally {
       setLoading(false);
@@ -135,9 +137,8 @@ function Login() {
             {features.map(({ icon: Icon, label }, index) => (
               <div
                 key={index}
-                className={`flex flex-col items-center justify-center gap-3 px-2 text-center text-white ${
-                  index !== 0 ? "border-l border-white/35" : ""
-                }`}
+                className={`flex flex-col items-center justify-center gap-3 px-2 text-center text-white ${index !== 0 ? "border-l border-white/35" : ""
+                  }`}
               >
                 <Icon size={35} strokeWidth={2} />
                 <span className="text-sm font-medium leading-5 xl:text-base">

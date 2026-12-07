@@ -9,7 +9,8 @@ const api = axios.create({
   },
 });
 
-// Separate client for refresh requests
+// Separate client for CSRF and refresh requests.
+// This client does not use the main response interceptor.
 const refreshApi = axios.create({
   baseURL: "/api/v1",
   withCredentials: true,
@@ -18,15 +19,34 @@ const refreshApi = axios.create({
   },
 });
 
-function getCookie(name) {
-  const match = document.cookie.match(
-    new RegExp("(^|;)\\s*" + name + "\\s*=\\s*([^;]+)")
-  );
-  return match ? decodeURIComponent(match[2]) : null;
-}
+// CSRF token is kept in memory.
+let csrfToken = null;
 
-// Attach access token and CSRF token
-api.interceptors.request.use((config) => {
+export const setCsrfToken = (token) => {
+  csrfToken = token;
+};
+
+// Retrieve CSRF token when it is not available in memory.
+const getCsrfToken = async () => {
+  if (csrfToken) {
+    return csrfToken;
+  }
+
+  const response = await refreshApi.get("/auth/csrf/");
+
+  const token = response.data?.csrfToken;
+
+  if (!token) {
+    throw new Error("CSRF token not received from server.");
+  }
+
+  csrfToken = token;
+
+  return csrfToken;
+};
+
+// Attach access token and CSRF token to normal API requests.
+api.interceptors.request.use(async (config) => {
   const accessToken = localStorage.getItem("access_token");
 
   if (accessToken) {
@@ -36,11 +56,9 @@ api.interceptors.request.use((config) => {
   const method = (config.method || "").toLowerCase();
 
   if (["post", "put", "patch", "delete"].includes(method)) {
-    const csrf = getCookie("csrftoken");
+    const token = await getCsrfToken();
 
-    if (csrf) {
-      config.headers["X-CSRFToken"] = csrf;
-    }
+    config.headers["X-CSRFToken"] = token;
   }
 
   return config;
@@ -50,6 +68,7 @@ let refreshPromise = null;
 
 api.interceptors.response.use(
   (response) => response,
+
   async (error) => {
     const originalRequest = error.config;
 
@@ -66,40 +85,52 @@ api.interceptors.response.use(
 
     try {
       if (!refreshPromise) {
-        refreshPromise = refreshApi
-          .post("/auth/refresh/")
-          .then((response) => {
-            const newAccessToken = response.data?.data?.access;
+        refreshPromise = (async () => {
+          const token = await getCsrfToken();
 
-            if (!newAccessToken) {
-              throw new Error(
-                "Refresh response did not contain data.access"
-              );
+          const response = await refreshApi.post(
+            "/auth/refresh/",
+            {},
+            {
+              headers: {
+                "X-CSRFToken": token,
+              },
             }
+          );
 
-            localStorage.setItem("access_token", newAccessToken);
+          const newAccessToken = response.data?.data?.access;
 
-            return newAccessToken;
-          })
-          .finally(() => {
-            refreshPromise = null;
-          });
+          if (!newAccessToken) {
+            throw new Error(
+              "Refresh response did not contain data.access"
+            );
+          }
+
+          localStorage.setItem("access_token", newAccessToken);
+
+          return newAccessToken;
+        })().finally(() => {
+          refreshPromise = null;
+        });
       }
 
       const newAccessToken = await refreshPromise;
 
       originalRequest.headers = originalRequest.headers || {};
-      originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+
+      originalRequest.headers.Authorization =
+        `Bearer ${newAccessToken}`;
 
       return api(originalRequest);
+
     } catch (refreshError) {
       localStorage.removeItem("access_token");
+      localStorage.removeItem("user");
 
-      // Redirect to your existing login page.
-      window.location.assign("/login");
+      window.location.assign("/login?reason=session_expired");
 
       return Promise.reject(refreshError);
-    } 
+    }
   }
 );
 
