@@ -27,7 +27,7 @@ import MedicationRoundedIcon from "@mui/icons-material/MedicationRounded";
 import ReceiptLongRoundedIcon from "@mui/icons-material/ReceiptLongRounded";
 import ExpandLessRoundedIcon from "@mui/icons-material/ExpandLessRounded";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
-
+import BusinessIcon from '@mui/icons-material/Business';
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../Context/AuthContext";
 
@@ -55,6 +55,11 @@ const menuItems = [
     path: "/permissions",
     icon: <VpnKeyRoundedIcon />,
   },
+  {
+    title: "Department",
+    path: "/department",
+    icon: <BusinessIcon />,
+  }
 ];
 
 export default function Sidebar() {
