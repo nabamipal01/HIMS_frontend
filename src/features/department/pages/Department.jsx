@@ -7,7 +7,7 @@ import {
   createDepartment,
   updateDepartment,
   updateDepartmentStatus,
-} from "../../APIs/department";
+} from "../api/department";
 
 const emptyForm = {
   department_code: "",

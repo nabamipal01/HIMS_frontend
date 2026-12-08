@@ -1,5 +1,5 @@
 
-import api from "./axios";
+import api from "../../../services/api/axios";
 
 // Get all departments
 export const getDepartments = async () => {
