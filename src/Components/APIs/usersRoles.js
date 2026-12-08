@@ -1,4 +1,4 @@
-import api from "./axios";
+import api from "../../services/api/axios";
 
 // export const getUserRoles = (userId) => api.get(`/users/${userId}/roles/`);
 export const getUserRoles = (userId) => api.get(`/users/${userId}/roles/`);

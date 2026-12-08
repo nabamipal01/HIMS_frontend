@@ -29,7 +29,7 @@ import ExpandLessRoundedIcon from "@mui/icons-material/ExpandLessRounded";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
 import BusinessIcon from '@mui/icons-material/Business';
 import { useNavigate, useLocation } from "react-router-dom";
-import { useAuth } from "../Context/AuthContext";
+import { useAuth } from "../features/auth/AuthContext";
 
 const W = 260;
 
@@ -41,9 +41,9 @@ const menuItems = [
   },
   {
     title: "User",
-    path: "/users", 
+    path: "/users",
     icon: <PeopleAltRoundedIcon />,
-   
+
   },
   {
     title: "Roles",
@@ -164,8 +164,8 @@ export default function Sidebar() {
           const active = item.path
             ? location.pathname === item.path
             : item.children?.some(
-                (child) => location.pathname === child.path
-              );
+              (child) => location.pathname === child.path
+            );
 
           return (
             <React.Fragment key={item.title}>
@@ -205,9 +205,13 @@ export default function Sidebar() {
 
                   <ListItemText
                     primary={item.title}
-                    primaryTypographyProps={{
-                      fontSize: 13.5,
-                      fontWeight: active ? 700 : 500,
+                    slotProps={{
+                      primary: {
+                        sx: {
+                          fontSize: 13.5,
+                          fontWeight: active ? 700 : 500,
+                        },
+                      },
                     }}
                   />
 
@@ -262,9 +266,13 @@ export default function Sidebar() {
 
                           <ListItemText
                             primary={child.title}
-                            primaryTypographyProps={{
-                              fontSize: 12,
-                              fontWeight: childActive ? 700 : 500,
+                            slotProps={{
+                              primary: {
+                                sx: {
+                                  fontSize: 12,
+                                  fontWeight: childActive ? 700 : 500,
+                                },
+                              },
                             }}
                           />
                         </ListItemButton>
@@ -308,9 +316,13 @@ export default function Sidebar() {
 
           <ListItemText
             primary="Logout"
-            primaryTypographyProps={{
-              fontSize: 13.5,
-              fontWeight: 500,
+            slotProps={{
+              primary: {
+                sx: {
+                  fontSize: 13.5,
+                  fontWeight: 500,
+                },
+              },
             }}
           />
         </ListItemButton>

@@ -11,37 +11,37 @@ import {
   Typography,
 } from "@mui/material";
 import NotificationsNoneRoundedIcon from "@mui/icons-material/NotificationsNoneRounded";
-import LogoutRoundedIcon            from "@mui/icons-material/LogoutRounded";
-import PersonRoundedIcon            from "@mui/icons-material/PersonRounded";
-import HomeRoundedIcon              from "@mui/icons-material/HomeRounded";
-import ChevronRightRoundedIcon      from "@mui/icons-material/ChevronRightRounded";
+import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
+import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
+import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
+import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useAuth } from "../Context/AuthContext";
+import { useAuth } from "../features/auth/AuthContext";
 
 const PAGE_MAP = {
-  "/dashboard":         "Dashboard",
-  "/users":             "All Users",
-  "/users/front-desk":  "Reception / Front Desk",
-  "/users/doctors":     "Doctor / Clinician",
-  "/users/nurses":      "Nurse / Ward Staff",
-  "/users/lab":         "Lab / Radiology Tech",
+  "/dashboard": "Dashboard",
+  "/users": "All Users",
+  "/users/front-desk": "Reception / Front Desk",
+  "/users/doctors": "Doctor / Clinician",
+  "/users/nurses": "Nurse / Ward Staff",
+  "/users/lab": "Lab / Radiology Tech",
   "/users/pharmacists": "Pharmacists",
-  "/users/billing":     "Billing / Admin",
-  "/roles":             "Roles",
-  "/permissions":       "Permissions",
+  "/users/billing": "Billing / Admin",
+  "/roles": "Roles",
+  "/permissions": "Permissions",
 };
 
 export default function Header() {
   const { user, logout } = useAuth();
-  const navigate  = useNavigate();
-  const location  = useLocation();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [anchor, setAnchor] = useState(null);
 
-  const name     = user?.full_name || user?.name || user?.email || "User";
-  const role     = user?.roleName  || "No Role Assigned";
-  const page     = PAGE_MAP[location.pathname] || "Dashboard";
+  const name = user?.full_name || user?.name || user?.email || "User";
+  const role = user?.roleName || "No Role Assigned";
+  const page = PAGE_MAP[location.pathname] || "Dashboard";
   const initials = name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
 
   const handleLogout = async () => {
@@ -67,7 +67,7 @@ export default function Header() {
       }}
     >
       {/* Left — breadcrumb */}
-      <Stack direction="row" alignItems="center" spacing={0.5}>
+      <Stack direction="row" sx={{ alignItems: "center" }} spacing={0.5}>
         <HomeRoundedIcon sx={{ fontSize: 16, color: "#94a3b8" }} />
         <ChevronRightRoundedIcon sx={{ fontSize: 14, color: "#cbd5e1" }} />
         <Typography fontSize={13} color="#94a3b8">
@@ -96,7 +96,7 @@ export default function Header() {
       </Box>
 
       {/* Right — notifications + divider + profile */}
-      <Stack direction="row" alignItems="center" spacing={1}>
+      <Stack direction="row" sx={{ alignItems: "center" }} spacing={1}>
         {/* Notifications */}
         <Tooltip title="Notifications">
           <IconButton
@@ -120,7 +120,6 @@ export default function Header() {
         <Tooltip title="Account">
           <Stack
             direction="row"
-            alignItems="center"
             spacing={1.2}
             onClick={(e) => setAnchor(e.currentTarget)}
             sx={{
@@ -132,6 +131,7 @@ export default function Header() {
               bgcolor: "#f8fafc",
               "&:hover": { bgcolor: "#f1f5f9" },
               transition: "all 0.15s",
+              alignItems: "center"
             }}
           >
             <Avatar
@@ -146,10 +146,22 @@ export default function Header() {
               {initials}
             </Avatar>
             <Box sx={{ display: { xs: "none", md: "block" } }}>
-              <Typography fontSize={13} fontWeight={600} color="#0f172a" lineHeight={1.2}>
+              <Typography
+                sx={{
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: "#0f172a",
+                  lineHeight: 1.2,
+                }}
+              >
                 {name}
               </Typography>
-              <Typography fontSize={11} color="#94a3b8" lineHeight={1.2}>
+              <Typography
+                sx={{
+                  fontSize: 11,
+                  color: "#94a3b8",
+                  lineHeight: 1.2
+                }}>
                 {role}
               </Typography>
             </Box>

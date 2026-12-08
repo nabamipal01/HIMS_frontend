@@ -15,9 +15,6 @@ import LabUsers        from "./Components/page/users/LabUsers";
 import PharmacistUsers from "./Components/page/users/PharmacistUsers";
 import BillingUsers    from "./Components/page/users/BillingUsers";
 
-//depaertment
-import Department from "./Components/page/Department/Department";
-
 import DashBoardLayout from "./Components/Layout/DashBoardLayout";
 import { useAuth }     from "./Components/Context/AuthContext";
 
@@ -69,9 +66,6 @@ function App() {
         {/* Roles & Permissions */}
         <Route path="/roles"       element={<PrivateLayout><Roles /></PrivateLayout>} />
         <Route path="/permissions" element={<PrivateLayout><Permissions /></PrivateLayout>} />
-
-      {/* Department */}
-      <Route path="/department" element={<PrivateLayout><Department /></PrivateLayout>} />
 
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

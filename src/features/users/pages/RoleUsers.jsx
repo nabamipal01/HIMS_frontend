@@ -7,15 +7,21 @@ import {
   TextField, Tooltip, Typography,
 } from "@mui/material";
 
-import AddRoundedIcon        from "@mui/icons-material/AddRounded";
-import CloseRoundedIcon      from "@mui/icons-material/CloseRounded";
-import SearchRoundedIcon     from "@mui/icons-material/SearchRounded";
-import RefreshRoundedIcon    from "@mui/icons-material/RefreshRounded";
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
+import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import VisibilityRoundedIcon from "@mui/icons-material/VisibilityRounded";
-import EditRoundedIcon       from "@mui/icons-material/EditRounded";
+import EditRoundedIcon from "@mui/icons-material/EditRounded";
 
-import { getUsers, updateUser, updateUserStatus, assignUserRoles } from "../../APIs/users";
-import { getRoles } from "../../APIs/roles";
+import {
+  getUsers,
+  updateUser,
+  updateUserStatus,
+  setUserRoles as assignUserRoles,
+} from "../api/usersApi";
+
+import { getRoles } from "../../roles/api/rolesApi";
 
 /**
  * Generic role-based user page.
@@ -43,10 +49,10 @@ export default function RoleUsers({
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
   // Assign-user-to-role dialog
-  const [dialogOpen,   setDialogOpen]   = useState(false);
-  const [submitting,   setSubmitting]   = useState(false);
-  const [allUsers,     setAllUsers]     = useState([]);
-  const [roleId,       setRoleId]       = useState(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [allUsers, setAllUsers] = useState([]);
+  const [roleId, setRoleId] = useState(null);
   const [selectedUser, setSelectedUser] = useState(null); // user picked in dropdown
 
   // View user dialog
@@ -87,8 +93,8 @@ export default function RoleUsers({
     } catch (err) {
       setError(
         err.response?.data?.error?.message ??
-          err.response?.data?.message ??
-          "Failed to load users.",
+        err.response?.data?.message ??
+        "Failed to load users.",
       );
     } finally {
       setLoading(false);
@@ -103,10 +109,10 @@ export default function RoleUsers({
         const list = res.data?.data?.results ?? res.data?.data ?? res.data?.results ?? res.data ?? [];
         const match = list.find(
           (r) => r.role_code?.toLowerCase() === roleFilter.toLowerCase() ||
-                 r.role_name?.toLowerCase() === roleFilter.toLowerCase()
+            r.role_name?.toLowerCase() === roleFilter.toLowerCase()
         );
         if (match) setRoleId(match.id);
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }, []);
 
@@ -160,7 +166,7 @@ export default function RoleUsers({
     setViewUser(user);
     setEditForm({
       full_name: user.full_name ?? "",
-      email:     user.email    ?? "",
+      email: user.email ?? "",
     });
     setError("");
     setSuccess("");
@@ -177,7 +183,7 @@ export default function RoleUsers({
     try {
       await updateUser(viewUser.id, {
         full_name: editForm.full_name.trim(),
-        email:     editForm.email.trim(),
+        email: editForm.email.trim(),
       });
       setSuccess("User updated successfully.");
       setEditOpen(false);
@@ -210,8 +216,8 @@ export default function RoleUsers({
     } catch (err) {
       setError(
         err.response?.data?.error?.message ??
-          err.response?.data?.message ??
-          "Failed to update user status.",
+        err.response?.data?.message ??
+        "Failed to update user status.",
       );
     } finally {
       setActionLoading(null);
@@ -223,9 +229,9 @@ export default function RoleUsers({
     setError(""); setSuccess(""); setSelectedUser(null);
     setDialogOpen(true);
     try {
-      const res  = await getUsers();
+      const res = await getUsers();
       const data = res.data?.data?.results ?? res.data?.data?.users ?? res.data?.data ?? res.data?.results ?? res.data ?? [];
-      const all  = Array.isArray(data) ? data : [];
+      const all = Array.isArray(data) ? data : [];
       // Only show users who have no role assigned yet
       const unassigned = all.filter((u) => !u.roles || u.roles.length === 0);
       setAllUsers(unassigned);
@@ -241,7 +247,7 @@ export default function RoleUsers({
     setSubmitting(true); setError(""); setSuccess("");
     try {
       // Collect existing role ids + this role
-      const existing  = (selectedUser.roles ?? []).map((r) => r.id ?? r.role_id).filter(Boolean);
+      const existing = (selectedUser.roles ?? []).map((r) => r.id ?? r.role_id).filter(Boolean);
       const newRoleIds = roleId ? [...new Set([...existing, roleId])] : existing;
       await assignUserRoles(selectedUser.id, newRoleIds);
       setSuccess(`${selectedUser.full_name || selectedUser.email} assigned as ${title} successfully.`);
@@ -971,9 +977,9 @@ export default function RoleUsers({
                         <Typography fontSize={11} color="#94a3b8">Current roles:</Typography>
                         {selectedUser.roles?.length > 0
                           ? selectedUser.roles.map((r, i) => (
-                              <Chip key={i} label={r.role_name ?? r.role_code} size="small"
-                                sx={{ fontSize: 10, bgcolor: "#f1f5f9", color: "#475569" }} />
-                            ))
+                            <Chip key={i} label={r.role_name ?? r.role_code} size="small"
+                              sx={{ fontSize: 10, bgcolor: "#f1f5f9", color: "#475569" }} />
+                          ))
                           : <Typography fontSize={11} color="#94a3b8" fontStyle="italic">None</Typography>
                         }
                       </Stack>

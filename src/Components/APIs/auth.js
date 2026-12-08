@@ -1,5 +1,4 @@
-
-import api from "./axios";
+import api from "../../services/api/axios";
 
 // 1. Get CSRF token
 export const getCsrf = async () => {

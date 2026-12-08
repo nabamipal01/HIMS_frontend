@@ -1,6 +1,7 @@
+
 import { useEffect, useMemo, useState } from "react";
 
-import RoleUsers from "./users/RoleUsers";
+import RoleUsers from "../../users/pages/RoleUsers";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 
 import {
@@ -37,15 +38,17 @@ import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import ShieldRoundedIcon from "@mui/icons-material/ShieldRounded";
-import VpnKeyRoundedIcon from "@mui/icons-material/VpnKeyRounded";
 
 import {
   getRoles,
   createRole,
   updateRole,
   updateRoleStatus,
-} from "../APIs/roles";
-import { getPermissions } from "../APIs/permissions";
+  getRolePermissions,
+  setRolePermissions,
+} from "../api/rolesApi";
+
+import { getPermissions } from "../../permissions/api/permissionsApi";
 
 const COLOR = "#7c3aed";
 
@@ -79,28 +82,31 @@ export default function Roles() {
   const [permSaving, setPermSaving] = useState(false);
   const [permTarget, setPermTarget] = useState(null);
   const [allPerms, setAllPerms] = useState([]);
-  const [assigned, setAssigned] = useState([]); // permission_ids currently assigned
+  const [assigned, setAssigned] = useState([]);
 
   const [selectedRole, setSelectedRole] = useState(null);
 
-  /* ── fetch roles ── */
+  /* Fetch roles */
   const fetchRoles = async () => {
     setLoading(true);
     setError("");
+
     try {
       const res = await getRoles();
+
       const data =
         res.data?.data?.results ??
         res.data?.data ??
         res.data?.results ??
         res.data ??
         [];
+
       setRoles(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(
         err.response?.data?.error?.message ??
-          err.response?.data?.message ??
-          "Failed to load roles.",
+        err.response?.data?.message ??
+        "Failed to load roles."
       );
     } finally {
       setLoading(false);
@@ -111,51 +117,55 @@ export default function Roles() {
     fetchRoles();
   }, []);
 
-  /* ── search filter ── */
+  /* Search filter */
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
+
     if (!q) return roles;
+
     return roles.filter((r) =>
       [r.id, r.role_name, r.role_code].some((v) =>
-        String(v ?? "")
-          .toLowerCase()
-          .includes(q),
-      ),
+        String(v ?? "").toLowerCase().includes(q)
+      )
     );
   }, [roles, search]);
 
+  /* Pagination */
   const paginated = useMemo(() => {
-    const s = page * rowsPerPage;
-    return filtered.slice(s, s + rowsPerPage);
+    const start = page * rowsPerPage;
+    return filtered.slice(start, start + rowsPerPage);
   }, [filtered, page, rowsPerPage]);
 
-  /* ── create ── */
+  /* Create role */
   const handleCreate = async (e) => {
     e.preventDefault();
     setError("");
     setSuccess("");
     setCreating(true);
+
     try {
       await createRole({
         role_name: createForm.role_name.trim(),
         role_code: createForm.role_code.trim(),
       });
+
       setSuccess("Role created successfully.");
       setCreateOpen(false);
       setCreateForm({ role_name: "", role_code: "" });
+
       await fetchRoles();
     } catch (err) {
       setError(
         err.response?.data?.error?.message ??
-          err.response?.data?.message ??
-          "Failed to create role.",
+        err.response?.data?.message ??
+        "Failed to create role."
       );
     } finally {
       setCreating(false);
     }
   };
 
-  /* ── edit ── */
+  /* Edit role */
   const openEdit = (role) => {
     setEditTarget(role);
     setEditForm({ role_name: role.role_name });
@@ -167,101 +177,131 @@ export default function Roles() {
     setError("");
     setSuccess("");
     setEditing(true);
+
     try {
-      await updateRole(editTarget.id, { role_name: editForm.role_name.trim() });
+      await updateRole(editTarget.id, {
+        role_name: editForm.role_name.trim(),
+      });
+
       setSuccess("Role updated successfully.");
       setEditOpen(false);
+
       await fetchRoles();
     } catch (err) {
       setError(
         err.response?.data?.error?.message ??
-          err.response?.data?.message ??
-          "Failed to update role.",
+        err.response?.data?.message ??
+        "Failed to update role."
       );
     } finally {
       setEditing(false);
     }
   };
 
-
-
-  /* ── toggle status ── */
+  /* Toggle role status */
   const handleToggle = async (id, current) => {
     setActionLoading(id);
     setError("");
     setSuccess("");
+
     try {
       await updateRoleStatus(id, !current);
-      setSuccess(`Role ${current ? "deactivated" : "activated"} successfully.`);
+
+      setSuccess(
+        `Role ${current ? "deactivated" : "activated"} successfully.`
+      );
+
       await fetchRoles();
     } catch (err) {
       setError(
-        err.response?.data?.error?.message ?? "Failed to update status.",
+        err.response?.data?.error?.message ??
+        "Failed to update status."
       );
     } finally {
       setActionLoading(null);
     }
   };
 
-  /* ── permissions dialog ── */
+  /* Open permissions dialog */
   const openPermissions = async (role) => {
     setPermTarget(role);
     setPermOpen(true);
     setPermLoading(true);
+    setError("");
+
     try {
       const [permsRes, assignedRes] = await Promise.all([
         getPermissions(),
         getRolePermissions(role.id),
       ]);
+
       const all =
         permsRes.data?.data?.results ??
         permsRes.data?.data ??
         permsRes.data?.results ??
         [];
-      const asgnd = assignedRes.data?.data?.permissions ?? [];
+
+      const asgnd =
+        assignedRes.data?.data?.permissions ?? [];
+
       setAllPerms(Array.isArray(all) ? all : []);
       setAssigned(asgnd.map((p) => p.permission_id));
     } catch (err) {
-      setError("Failed to load permissions.");
+      setError(
+        err.response?.data?.error?.message ??
+        "Failed to load permissions."
+      );
       setPermOpen(false);
     } finally {
       setPermLoading(false);
     }
   };
 
+  /* Toggle permission */
   const togglePerm = (id) => {
     setAssigned((prev) =>
-      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
+      prev.includes(id)
+        ? prev.filter((p) => p !== id)
+        : [...prev, id]
     );
   };
 
+  /* Save permissions */
   const handleSavePerms = async () => {
     setPermSaving(true);
     setError("");
     setSuccess("");
+
     try {
       await setRolePermissions(permTarget.id, assigned);
+
       setSuccess("Permissions updated successfully.");
       setPermOpen(false);
     } catch (err) {
       setError(
-        err.response?.data?.error?.message ?? "Failed to save permissions.",
+        err.response?.data?.error?.message ??
+        "Failed to save permissions."
       );
     } finally {
       setPermSaving(false);
     }
   };
 
-  // Group permissions by module
+  /* Group permissions by module */
   const permsByModule = useMemo(() => {
     return allPerms.reduce((acc, p) => {
-      const m = p.module_code || "general";
-      if (!acc[m]) acc[m] = [];
-      acc[m].push(p);
+      const module = p.module_code || "general";
+
+      if (!acc[module]) {
+        acc[module] = [];
+      }
+
+      acc[module].push(p);
       return acc;
     }, {});
   }, [allPerms]);
 
+  /* Selected role users */
   if (selectedRole) {
     return (
       <Box>
@@ -300,26 +340,24 @@ export default function Roles() {
     );
   }
 
-  if (loading)
+  if (loading) {
     return (
       <Box display="flex" justifyContent="center" mt={8}>
         <CircularProgress />
       </Box>
     );
+  }
 
   return (
     <Box>
-      {/* ── Header ── */}
-
       {/* Header */}
-
-      {/* Modern Role Management Header */}
       <Stack
-        direction={{ xs: "column", sm: "row" }}
-        justifyContent="space-between"
-        alignItems={{ xs: "stretch", sm: "center" }}
-        spacing={2.5}
         sx={{
+          display: "flex",
+          flexDirection: { xs: "column", sm: "row" },
+          justifyContent: "space-between",
+          alignItems: { xs: "stretch", sm: "center" },
+          gap: 2.5,
           width: "100%",
           mb: 3.5,
           px: { xs: 0, sm: 0.5 },
@@ -327,10 +365,14 @@ export default function Roles() {
       >
         {/* Left: Page title */}
         <Stack
-          direction="row"
-          alignItems="center"
-          spacing={2}
-          sx={{ flex: 1, minWidth: 0 }}
+          sx={{
+            display: "flex",
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 2,
+            flex: 1,
+            minWidth: 0,
+          }}
         >
           <Box
             sx={{
@@ -342,7 +384,7 @@ export default function Roles() {
               justifyContent: "center",
               borderRadius: "16px",
               bgcolor: "#f3efff",
-              color: "#7c3aed",
+              color: COLOR,
               border: "1px solid #e9e0ff",
             }}
           >
@@ -375,7 +417,7 @@ export default function Roles() {
           </Box>
         </Stack>
 
-        {/* Right: Compact statistics */}
+        {/* Total roles */}
         <Box
           sx={{
             display: "flex",
@@ -397,7 +439,7 @@ export default function Roles() {
               height: 42,
               borderRadius: "12px",
               bgcolor: "#f5f3ff",
-              color: "#7c3aed",
+              color: COLOR,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -443,24 +485,32 @@ export default function Roles() {
       </Stack>
 
       {error && (
-        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>
+        <Alert
+          severity="error"
+          sx={{ mb: 2 }}
+          onClose={() => setError("")}
+        >
           {error}
         </Alert>
       )}
+
       {success && (
-        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess("")}>
+        <Alert
+          severity="success"
+          sx={{ mb: 2 }}
+          onClose={() => setSuccess("")}
+        >
           {success}
         </Alert>
       )}
 
-      {/* Search + actions in one row */}
+      {/* Search and actions */}
       <Stack
         direction={{ xs: "column", sm: "row" }}
         spacing={1.5}
         alignItems={{ xs: "stretch", sm: "center" }}
         sx={{ mb: 2 }}
       >
-        {/* Search field */}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <TextField
             fullWidth
@@ -471,12 +521,14 @@ export default function Roles() {
               setSearch(e.target.value);
               setPage(0);
             }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchRoundedIcon sx={{ color: "#94a3b8" }} />
-                </InputAdornment>
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchRoundedIcon sx={{ color: "#94a3b8" }} />
+                  </InputAdornment>
+                ),
+              },
             }}
             sx={{
               "& .MuiOutlinedInput-root": {
@@ -487,7 +539,6 @@ export default function Roles() {
           />
         </Box>
 
-        {/* Refresh button */}
         <Button
           variant="outlined"
           size="medium"
@@ -505,7 +556,6 @@ export default function Roles() {
           Refresh
         </Button>
 
-        {/* Create role button */}
         <Button
           variant="contained"
           size="medium"
@@ -528,186 +578,197 @@ export default function Roles() {
         </Button>
       </Stack>
 
-      {/* ── Table ── */}
+      {/* Roles table */}
       <Paper
         variant="outlined"
-        sx={{ borderRadius: 2, borderColor: "#e2e8f0", overflow: "hidden" }}
+        sx={{
+          borderRadius: 2,
+          borderColor: "#e2e8f0",
+          overflow: "hidden",
+        }}
       >
         <TableContainer>
           <Table>
             <TableHead>
-            <TableRow sx={{ bgcolor: "#f8fafc" }}>
-              {["S.No.", "Role Name", "Role Code", "Status", "Actions"].map((h) => (
-                <TableCell
-                  key={h}
-                  sx={{
-                    fontWeight: 700,
-                    fontSize: 12,
-                    color: "#64748b",
-                    borderColor: "#f1f5f9",
-                    py: 2.5,
-                  }}
-                >
-                  {h}
-                </TableCell>
-              ))}
-            </TableRow>
-</TableHead>
+              <TableRow sx={{ bgcolor: "#f8fafc" }}>
+                {["S.No.", "Role Name", "Role Code", "Status", "Actions"].map(
+                  (h) => (
+                    <TableCell
+                      key={h}
+                      sx={{
+                        fontWeight: 700,
+                        fontSize: 12,
+                        color: "#64748b",
+                        borderColor: "#f1f5f9",
+                        py: 2.5,
+                      }}
+                    >
+                      {h}
+                    </TableCell>
+                  )
+                )}
+              </TableRow>
+            </TableHead>
+
             <TableBody>
-  {paginated.length === 0 ? (
-    <TableRow>
-      <TableCell
-        colSpan={5}
-        align="center"
-        sx={{ py: 5, color: "#94a3b8" }}
-      >
-        No roles found.
-      </TableCell>
-    </TableRow>
-  ) : (
-    paginated.map((role, index) => (
-      <TableRow
-        key={role.id}
-        hover
-        sx={{
-          "& td": {
-            borderColor: "#f1f5f9",
-            fontSize: 13,
-            py: 1.5,
-          },
-        }}
-      >
-        {/* Serial number */}
-        <TableCell sx={{ color: "#64748b", fontWeight: 600 }}>
-          {page * rowsPerPage + index + 1}
-        </TableCell>
+              {paginated.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={5}
+                    align="center"
+                    sx={{ py: 5, color: "#94a3b8" }}
+                  >
+                    No roles found.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                paginated.map((role, index) => (
+                  <TableRow
+                    key={role.id}
+                    hover
+                    sx={{
+                      "& td": {
+                        borderColor: "#f1f5f9",
+                        fontSize: 13,
+                        py: 1.5,
+                      },
+                    }}
+                  >
+                    <TableCell sx={{ color: "#64748b", fontWeight: 600 }}>
+                      {page * rowsPerPage + index + 1}
+                    </TableCell>
 
-        {/* Role name */}
-        <TableCell>
-          <Stack direction="row" alignItems="center" spacing={1.2}>
-            <Avatar
-              sx={{
-                width: 34,
-                height: 34,
-                fontSize: 12,
-                fontWeight: 700,
-                bgcolor: "#f5f3ff",
-                color: COLOR,
-              }}
-            >
-              {role.role_name?.charAt(0).toUpperCase()}
-            </Avatar>
+                    <TableCell>
+                      <Stack direction="row" alignItems="center" spacing={1.2}>
+                        <Avatar
+                          sx={{
+                            width: 34,
+                            height: 34,
+                            fontSize: 12,
+                            fontWeight: 700,
+                            bgcolor: "#f5f3ff",
+                            color: COLOR,
+                          }}
+                        >
+                          {role.role_name?.charAt(0).toUpperCase()}
+                        </Avatar>
 
-            <Typography
-              fontSize={13}
-              fontWeight={600}
-              color="#0891b2"
-              sx={{
-                cursor: "pointer",
-                "&:hover": { textDecoration: "underline" },
-              }}
-              onClick={() => setSelectedRole(role)}
-            >
-              {role.role_name}
-            </Typography>
-          </Stack>
-        </TableCell>
+                        <Typography
+                          fontSize={13}
+                          fontWeight={600}
+                          color="#0891b2"
+                          sx={{
+                            cursor: "pointer",
+                            "&:hover": {
+                              textDecoration: "underline",
+                            },
+                          }}
+                          onClick={() => setSelectedRole(role)}
+                        >
+                          {role.role_name}
+                        </Typography>
+                      </Stack>
+                    </TableCell>
 
-        {/* Role code */}
-        <TableCell>
-          <Chip
-            label={role.role_code}
-            size="small"
-            sx={{
-              fontSize: 11,
-              fontWeight: 600,
-              bgcolor: "#f8fafc",
-              color: "#475569",
-              fontFamily: "monospace",
-            }}
-          />
-        </TableCell>
+                    <TableCell>
+                      <Chip
+                        label={role.role_code}
+                        size="small"
+                        sx={{
+                          fontSize: 11,
+                          fontWeight: 600,
+                          bgcolor: "#f8fafc",
+                          color: "#475569",
+                          fontFamily: "monospace",
+                        }}
+                      />
+                    </TableCell>
 
-        {/* Status */}
-        <TableCell>
-          <Chip
-            label={role.is_active ? "Active" : "Inactive"}
-            size="small"
-            sx={{
-              fontSize: 11,
-              fontWeight: 600,
-              bgcolor: role.is_active ? "#f0fdf4" : "#f1f5f9",
-              color: role.is_active ? "#15803d" : "#64748b",
-              borderRadius: 1.5,
-            }}
-          />
-        </TableCell>
+                    <TableCell>
+                      <Chip
+                        label={role.is_active ? "Active" : "Inactive"}
+                        size="small"
+                        sx={{
+                          fontSize: 11,
+                          fontWeight: 600,
+                          bgcolor: role.is_active ? "#f0fdf4" : "#f1f5f9",
+                          color: role.is_active ? "#15803d" : "#64748b",
+                          borderRadius: 1.5,
+                        }}
+                      />
+                    </TableCell>
 
-        {/* Actions */}
-        <TableCell>
-          <Stack
-            direction="row"
-            spacing={0.75}
-            alignItems="center"
-            flexWrap="wrap"
-            useFlexGap
-          >
-            <Tooltip title="Edit role">
-              <IconButton
-                size="small"
-                onClick={() => openEdit(role)}
-                sx={{
-                  color: "#64748b",
-                  borderRadius: 1.5,
-                  "&:hover": {
-                    color: COLOR,
-                    bgcolor: "#f5f3ff",
-                  },
-                }}
-              >
-                <EditRoundedIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
+                    <TableCell>
+                      <Stack
+                        direction="row"
+                        spacing={0.75}
+                        alignItems="center"
+                        flexWrap="wrap"
+                        useFlexGap
+                      >
+                        <Tooltip title="Edit role">
+                          <IconButton
+                            size="small"
+                            onClick={() => openEdit(role)}
+                            sx={{
+                              color: "#64748b",
+                              borderRadius: 1.5,
+                              "&:hover": {
+                                color: COLOR,
+                                bgcolor: "#f5f3ff",
+                              },
+                            }}
+                          >
+                            <EditRoundedIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
 
-            <Button
-              variant="outlined"
-              size="small"
-              disabled={actionLoading === role.id}
-              onClick={() => handleToggle(role.id, role.is_active)}
-              sx={{
-                textTransform: "none",
-                borderRadius: 1.5,
-                fontSize: 12,
-                whiteSpace: "nowrap",
-                borderColor: role.is_active ? "#fecaca" : "#bbf7d0",
-                color: role.is_active ? "#dc2626" : "#16a34a",
-                "&:hover": {
-                  bgcolor: role.is_active ? "#fef2f2" : "#f0fdf4",
-                },
-              }}
-            >
-              {actionLoading === role.id
-                ? "Updating..."
-                : role.is_active
-                  ? "Deactivate"
-                  : "Activate"}
-            </Button>
-
-            
-          </Stack>
-        </TableCell>
-      </TableRow>
-    ))
-  )}
-</TableBody>
+                        <Button
+                          variant="outlined"
+                          size="small"
+                          disabled={actionLoading === role.id}
+                          onClick={() =>
+                            handleToggle(role.id, role.is_active)
+                          }
+                          sx={{
+                            textTransform: "none",
+                            borderRadius: 1.5,
+                            fontSize: 12,
+                            whiteSpace: "nowrap",
+                            borderColor: role.is_active
+                              ? "#fecaca"
+                              : "#bbf7d0",
+                            color: role.is_active
+                              ? "#dc2626"
+                              : "#16a34a",
+                            "&:hover": {
+                              bgcolor: role.is_active
+                                ? "#fef2f2"
+                                : "#f0fdf4",
+                            },
+                          }}
+                        >
+                          {actionLoading === role.id
+                            ? "Updating..."
+                            : role.is_active
+                              ? "Deactivate"
+                              : "Activate"}
+                        </Button>
+                      </Stack>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
           </Table>
         </TableContainer>
+
         <TablePagination
           component="div"
           count={filtered.length}
           page={Math.min(
             page,
-            Math.max(0, Math.ceil(filtered.length / rowsPerPage) - 1),
+            Math.max(0, Math.ceil(filtered.length / rowsPerPage) - 1)
           )}
           onPageChange={(_, p) => setPage(p)}
           rowsPerPage={rowsPerPage}
@@ -720,7 +781,7 @@ export default function Roles() {
         />
       </Paper>
 
-      {/* ── Create Dialog ── */}
+      {/* Create role dialog */}
       <Dialog
         open={createOpen}
         onClose={creating ? undefined : () => setCreateOpen(false)}
@@ -736,6 +797,7 @@ export default function Roles() {
             }}
           >
             Create Role
+
             <IconButton
               onClick={() => setCreateOpen(false)}
               disabled={creating}
@@ -744,7 +806,9 @@ export default function Roles() {
               <CloseRoundedIcon fontSize="small" />
             </IconButton>
           </DialogTitle>
+
           <Divider />
+
           <DialogContent sx={{ pt: 2 }}>
             <Stack spacing={2}>
               <TextField
@@ -755,9 +819,13 @@ export default function Roles() {
                 placeholder="e.g. Hospital Administrator"
                 value={createForm.role_name}
                 onChange={(e) =>
-                  setCreateForm((p) => ({ ...p, role_name: e.target.value }))
+                  setCreateForm((p) => ({
+                    ...p,
+                    role_name: e.target.value,
+                  }))
                 }
               />
+
               <TextField
                 label="Role Code"
                 fullWidth
@@ -766,13 +834,18 @@ export default function Roles() {
                 placeholder="e.g. hospital-admin"
                 value={createForm.role_code}
                 onChange={(e) =>
-                  setCreateForm((p) => ({ ...p, role_code: e.target.value }))
+                  setCreateForm((p) => ({
+                    ...p,
+                    role_code: e.target.value,
+                  }))
                 }
                 helperText="Lowercase slug, used internally."
               />
             </Stack>
           </DialogContent>
+
           <Divider />
+
           <DialogActions sx={{ px: 3, py: 2 }}>
             <Button
               onClick={() => setCreateOpen(false)}
@@ -782,6 +855,7 @@ export default function Roles() {
             >
               Cancel
             </Button>
+
             <Button
               type="submit"
               variant="contained"
@@ -803,7 +877,7 @@ export default function Roles() {
         </Box>
       </Dialog>
 
-      {/* ── Edit Dialog ── */}
+      {/* Edit role dialog */}
       <Dialog
         open={editOpen}
         onClose={editing ? undefined : () => setEditOpen(false)}
@@ -819,6 +893,7 @@ export default function Roles() {
             }}
           >
             Edit Role
+
             <IconButton
               onClick={() => setEditOpen(false)}
               disabled={editing}
@@ -827,7 +902,9 @@ export default function Roles() {
               <CloseRoundedIcon fontSize="small" />
             </IconButton>
           </DialogTitle>
+
           <Divider />
+
           <DialogContent sx={{ pt: 2 }}>
             <TextField
               label="Role Name"
@@ -836,11 +913,16 @@ export default function Roles() {
               size="small"
               value={editForm.role_name}
               onChange={(e) =>
-                setEditForm((p) => ({ ...p, role_name: e.target.value }))
+                setEditForm((p) => ({
+                  ...p,
+                  role_name: e.target.value,
+                }))
               }
             />
           </DialogContent>
+
           <Divider />
+
           <DialogActions sx={{ px: 3, py: 2 }}>
             <Button
               onClick={() => setEditOpen(false)}
@@ -850,6 +932,7 @@ export default function Roles() {
             >
               Cancel
             </Button>
+
             <Button
               type="submit"
               variant="contained"
@@ -867,7 +950,7 @@ export default function Roles() {
         </Box>
       </Dialog>
 
-      {/* ── Permissions Dialog ── */}
+      {/* Permissions dialog */}
       <Dialog
         open={permOpen}
         onClose={permSaving ? undefined : () => setPermOpen(false)}
@@ -882,13 +965,17 @@ export default function Roles() {
           }}
         >
           <Box>
-            <Typography fontWeight={700}>Manage Permissions</Typography>
+            <Typography fontWeight={700}>
+              Manage Permissions
+            </Typography>
+
             {permTarget && (
               <Typography fontSize={12} color="#94a3b8">
                 {permTarget.role_name}
               </Typography>
             )}
           </Box>
+
           <IconButton
             onClick={() => setPermOpen(false)}
             disabled={permSaving}
@@ -897,7 +984,9 @@ export default function Roles() {
             <CloseRoundedIcon fontSize="small" />
           </IconButton>
         </DialogTitle>
+
         <Divider />
+
         <DialogContent>
           {permLoading ? (
             <Box display="flex" justifyContent="center" py={4}>
@@ -920,9 +1009,18 @@ export default function Roles() {
                 >
                   {module}
                 </Typography>
-                <Stack direction="row" flexWrap="wrap" gap={1}>
+
+                <Stack
+                  sx={{
+                    display: "flex",
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    gap: 1,
+                  }}
+                >
                   {perms.map((p) => {
                     const on = assigned.includes(p.id);
+
                     return (
                       <Chip
                         key={p.id}
@@ -938,7 +1036,9 @@ export default function Roles() {
                           border: on
                             ? `1px solid ${COLOR}`
                             : "1px solid #e2e8f0",
-                          "&:hover": { bgcolor: on ? "#ddd6fe" : "#f1f5f9" },
+                          "&:hover": {
+                            bgcolor: on ? "#ddd6fe" : "#f1f5f9",
+                          },
                         }}
                       />
                     );
@@ -948,7 +1048,9 @@ export default function Roles() {
             ))
           )}
         </DialogContent>
+
         <Divider />
+
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button
             onClick={() => setPermOpen(false)}
@@ -958,6 +1060,7 @@ export default function Roles() {
           >
             Cancel
           </Button>
+
           <Button
             variant="contained"
             disabled={permSaving || permLoading}

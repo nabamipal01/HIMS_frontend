@@ -1,20 +1,24 @@
 import { createContext, useContext, useState, useEffect } from "react";
-import api from "../APIs/axios";
+import { getUserRoles } from "../users/api/usersApi";
 
 const AuthContext = createContext(null);
 
 // Fetch the roles assigned to a user and return a display string
 async function fetchUserRole(userId) {
   try {
-    const res = await api.get(`/users/${userId}/roles/`);
-    // Handle both array and paginated responses
+    const res = await getUserRoles(userId);
+
     const roles =
       res.data?.data?.results ||
       res.data?.data ||
       res.data?.results ||
       res.data ||
       [];
-    if (!Array.isArray(roles) || roles.length === 0) return "No Role Assigned";
+
+    if (!Array.isArray(roles) || roles.length === 0) {
+      return "No Role Assigned";
+    }
+
     return roles
       .map((r) => r?.role?.name || r?.name || r?.title || "")
       .filter(Boolean)
