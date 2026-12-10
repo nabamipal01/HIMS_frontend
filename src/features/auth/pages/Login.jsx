@@ -27,7 +27,7 @@ const features = [
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
+  // const [rememberMe, setRememberMe] = useState(false);
   const [form, setForm] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
   const [searchParams] = useSearchParams();
@@ -254,7 +254,7 @@ function Login() {
             </div>
 
             {/* Remember me / Forgot password */}
-            <div className="flex flex-wrap items-center justify-between gap-3 px-1 pt-1">
+            {/* <div className="flex flex-wrap items-center justify-between gap-3 px-1 pt-1">
               <label className="flex cursor-pointer items-center gap-3 text-sm font-medium text-[#15264a]">
                 <input
                   type="checkbox"
@@ -271,7 +271,7 @@ function Login() {
               >
                 Forgot Password?
               </Link>
-            </div>
+            </div> */}
 
             {/* Error message */}
             {message && (

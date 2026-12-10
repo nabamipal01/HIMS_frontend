@@ -59,6 +59,11 @@ const menuItems = [
     title: "Department",
     path: "/department",
     icon: <BusinessIcon />,
+  },
+  {
+    title: "Doctors",
+    path: "/doctors",
+    icon: <MedicalServicesRoundedIcon />,
   }
 ];
 

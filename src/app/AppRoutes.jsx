@@ -18,6 +18,7 @@ import BillingUsers from "../features/users/pages/BillingUsers";
 import ProtectedRoute from "./ProtectedRoute";
 import DashboardLayout from "../layouts/DashBoardLayout";
 import Department from "../features/department/pages/Department";
+import Doctors from "../features/doctors/pages/Doctors";
 
 function PrivateLayout({ children }) {
     return (
@@ -91,6 +92,11 @@ export default function AppRoutes() {
             <Route
                 path="/department"
                 element={<PrivateLayout><Department /></PrivateLayout>}
+            />
+
+            <Route
+                path="/doctors"
+                element={<PrivateLayout><Doctors /></PrivateLayout>}
             />
 
             {/* Fallback */}
