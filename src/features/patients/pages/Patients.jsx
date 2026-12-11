@@ -1,703 +1,446 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-
 import {
-    Alert,
-    Avatar,
-    Box,
-    Button,
-    Card,
-    CardContent,
-    Chip,
-    CircularProgress,
-    Dialog,
-    DialogContent,
-    DialogTitle,
-    Divider,
-    IconButton,
-    InputAdornment,
-    MenuItem,
-    Stack,
-    TextField,
-    Typography,
-} from "@mui/material";
+  Eye,
+  RefreshCw,
+  Search,
+  X,
+  Users,
+  ClipboardList,
+  Siren,
+  UserRound,
+  UserPlus,
+} from "lucide-react";
 
-import PeopleAltRoundedIcon from "@mui/icons-material/PeopleAltRounded";
-import AssignmentIndRoundedIcon from "@mui/icons-material/AssignmentIndRounded";
-import EmergencyRoundedIcon from "@mui/icons-material/EmergencyRounded";
-import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
-import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
-import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
-import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
-import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
-import BloodtypeRoundedIcon from "@mui/icons-material/BloodtypeRounded";
-import PersonAddAlt1RoundedIcon from "@mui/icons-material/PersonAddAlt1Rounded";
 import PatientForm from "../components/PatientForm";
 import { getPatients } from "../api/patientsApi";
 import PatientTable from "../components/PatientTable";
 import PatientViewDialog from "../components/PatientViewDialog";
 
 const summaryCards = [
-    {
-        key: "total",
-        title: "Total Patients",
-        icon: PeopleAltRoundedIcon,
-        color: "#2563EB",
-        background: "#EFF6FF",
-    },
-    {
-        key: "standard",
-        title: "Standard Registrations",
-        icon: AssignmentIndRoundedIcon,
-        color: "#0D9488",
-        background: "#F0FDFA",
-    },
-    {
-        key: "emergency",
-        title: "Emergency Registrations",
-        icon: EmergencyRoundedIcon,
-        color: "#D97706",
-        background: "#FFFBEB",
-    },
-    {
-        key: "active",
-        title: "Active Patients",
-        icon: PersonRoundedIcon,
-        color: "#16A34A",
-        background: "#F0FDF4",
-    },
+  {
+    key: "total",
+    title: "Total Patients",
+    icon: Users,
+    color: "text-blue-600",
+    background: "bg-blue-50",
+  },
+  {
+    key: "standard",
+    title: "Standard Registrations",
+    icon: ClipboardList,
+    color: "text-teal-600",
+    background: "bg-teal-50",
+  },
+  {
+    key: "emergency",
+    title: "Emergency Registrations",
+    icon: Siren,
+    color: "text-amber-600",
+    background: "bg-amber-50",
+  },
+  {
+    key: "active",
+    title: "Active Patients",
+    icon: UserRound,
+    color: "text-green-600",
+    background: "bg-green-50",
+  },
 ];
 
-
-function DetailItem({ label, value }) {
-    return (
-        <Box sx={{ minWidth: 0 }}>
-            <Typography
-                variant="caption"
-                color="text.secondary"
-                fontWeight={600}
-            >
-                {label}
-            </Typography>
-
-            <Typography
-                fontSize={14}
-                fontWeight={600}
-                sx={{ overflowWrap: "anywhere" }}
-            >
-                {value ?? "—"}
-            </Typography>
-        </Box>
-    );
-}
-
-
-function PatientDetailsDialog({ patient, onClose }) {
-    if (!patient) return null;
-
-    const formatDate = (value) => {
-        if (!value) return "—";
-
-        const date = new Date(value);
-
-        return Number.isNaN(date.getTime())
-            ? "—"
-            : date.toLocaleDateString("en-IN", {
-                day: "2-digit",
-                month: "long",
-                year: "numeric",
-            });
-    };
-
-    return (
-        <Dialog
-            open={Boolean(patient)}
-            onClose={onClose}
-            fullWidth
-            maxWidth="sm"
-        >
-            <DialogTitle
-                sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    pb: 2,
-                }}
-            >
-                <Box>
-                    <Typography fontWeight={800} fontSize={18}>
-                        Patient Profile
-                    </Typography>
-
-                    <Typography
-                        variant="caption"
-                        color="text.secondary"
-                    >
-                        Patient #{patient.id}
-                    </Typography>
-                </Box>
-
-                <IconButton onClick={onClose}>
-                    <CloseRoundedIcon />
-                </IconButton>
-            </DialogTitle>
-
-            <DialogContent dividers>
-                <Stack spacing={3}>
-                    <Stack
-                        direction="row"
-                        alignItems="center"
-                        spacing={2}
-                    >
-                        <Avatar
-                            src={patient.photo || undefined}
-                            sx={{
-                                width: 68,
-                                height: 68,
-                                bgcolor: "primary.light",
-                                color: "primary.dark",
-                            }}
-                        >
-                            <PersonRoundedIcon fontSize="large" />
-                        </Avatar>
-
-                        <Box flex={1}>
-                            <Typography fontWeight={800} fontSize={18}>
-                                {patient.full_name}
-                            </Typography>
-
-                            <Typography
-                                color="text.secondary"
-                                fontSize={13}
-                            >
-                                Patient #{patient.id}
-                            </Typography>
-
-                            <Stack
-                                direction="row"
-                                spacing={1}
-                                mt={1}
-                            >
-                                <Chip
-                                    size="small"
-                                    label={patient.is_active ? "Active" : "Inactive"}
-                                    color={patient.is_active ? "success" : "default"}
-                                />
-
-                                <Chip
-                                    size="small"
-                                    label={
-                                        patient.registration_type === "EMERGENCY"
-                                            ? "Emergency"
-                                            : "Standard"
-                                    }
-                                    color={
-                                        patient.registration_type === "EMERGENCY"
-                                            ? "warning"
-                                            : "info"
-                                    }
-                                    variant="outlined"
-                                />
-                            </Stack>
-                        </Box>
-                    </Stack>
-
-                    <Divider />
-
-                    <Typography fontWeight={700} fontSize={14}>
-                        Personal Information
-                    </Typography>
-
-                    <Box
-                        display="grid"
-                        gridTemplateColumns="repeat(2, minmax(0, 1fr))"
-                        gap={2.5}
-                    >
-                        <DetailItem
-                            label="First Name"
-                            value={patient.first_name}
-                        />
-
-                        <DetailItem
-                            label="Middle Name"
-                            value={patient.middle_name}
-                        />
-
-                        <DetailItem
-                            label="Last Name"
-                            value={patient.last_name}
-                        />
-
-                        <DetailItem
-                            label="Date of Birth"
-                            value={formatDate(patient.date_of_birth)}
-                        />
-
-                        <DetailItem
-                            label="Age"
-                            value={patient.age != null ? `${patient.age} years` : "—"}
-                        />
-
-                        <DetailItem
-                            label="Gender"
-                            value={patient.gender}
-                        />
-
-                        <DetailItem
-                            label="Blood Group"
-                            value={patient.blood_group}
-                        />
-
-                        <DetailItem
-                            label="Marital Status"
-                            value={patient.marital_status}
-                        />
-                    </Box>
-
-                    <Divider />
-
-                    <Typography fontWeight={700} fontSize={14}>
-                        Registration Information
-                    </Typography>
-
-                    <Box
-                        display="grid"
-                        gridTemplateColumns="repeat(2, minmax(0, 1fr))"
-                        gap={2.5}
-                    >
-                        <DetailItem
-                            label="Registration Type"
-                            value={patient.registration_type}
-                        />
-
-                        <DetailItem
-                            label="Created At"
-                            value={formatDate(patient.created_at)}
-                        />
-
-                        <DetailItem
-                            label="Last Updated"
-                            value={formatDate(patient.updated_at)}
-                        />
-                    </Box>
-
-                    <Alert severity="info">
-                        Contacts, addresses and identifiers will be available
-                        in the detailed patient profile sections in the next step.
-                    </Alert>
-                </Stack>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
-
 function Patients() {
-    const [patients, setPatients] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
-    const [formOpen, setFormOpen] = useState(false);
-    const [registrationType, setRegistrationType] = useState("STANDARD");
-    const [search, setSearch] = useState("");
-    const [registrationFilter, setRegistrationFilter] = useState("ALL");
-    const [statusFilter, setStatusFilter] = useState("ALL");
-    const [selectedPatient, setSelectedPatient] = useState(null);
+  const [patients, setPatients] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
-    const openRegistrationForm = (type) => {
-        setRegistrationType(type);
-        setFormOpen(true);
-    };
+  const [formOpen, setFormOpen] = useState(false);
+  const [registrationType, setRegistrationType] = useState("STANDARD");
 
-    const closeRegistrationForm = () => {
-        setFormOpen(false);
-    };
+  const [search, setSearch] = useState("");
+  const [registrationFilter, setRegistrationFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [selectedPatient, setSelectedPatient] = useState(null);
 
-    const fetchPatients = useCallback(async () => {
-        try {
-            setLoading(true);
-            setError("");
+  const clearMessages = () => {
+    setError("");
+    setSuccess("");
+  };
 
-            const response = await getPatients();
+  const fetchPatients = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-            const data = response?.data?.data;
+      const response = await getPatients();
 
-            const patientList = Array.isArray(data)
-                ? data
-                : Array.isArray(data?.results)
-                    ? data.results
-                    : [];
+      const data = response?.data?.data;
 
-            setPatients(patientList);
-        } catch (err) {
-            setError(
-                err.response?.data?.message ||
-                err.response?.data?.detail ||
-                "Unable to load patients. Please try again."
-            );
-        } finally {
-            setLoading(false);
-        }
-    }, []);
+      const patientList = Array.isArray(response)
+        ? response
+        : Array.isArray(data)
+          ? data
+          : Array.isArray(data?.results)
+            ? data.results
+            : Array.isArray(response?.data?.results)
+              ? response.data.results
+              : [];
 
-    useEffect(() => {
-        fetchPatients();
-    }, [fetchPatients]);
+      setPatients(patientList);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          err.response?.data?.detail ||
+          "Unable to load patients. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-    // Summary calculations
-    const summary = useMemo(() => ({
-        total: patients.length,
+  useEffect(() => {
+    fetchPatients();
+  }, [fetchPatients]);
 
-        standard: patients.filter(
-            (patient) => patient.registration_type === "STANDARD"
-        ).length,
+  const summary = useMemo(
+    () => ({
+      total: patients.length,
+      standard: patients.filter(
+        (patient) => patient.registration_type === "STANDARD"
+      ).length,
+      emergency: patients.filter(
+        (patient) => patient.registration_type === "EMERGENCY"
+      ).length,
+      active: patients.filter((patient) => patient.is_active).length,
+    }),
+    [patients]
+  );
 
-        emergency: patients.filter(
-            (patient) => patient.registration_type === "EMERGENCY"
-        ).length,
+  const filteredPatients = useMemo(() => {
+    const query = search.trim().toLowerCase();
 
-        active: patients.filter(
-            (patient) => patient.is_active
-        ).length,
-    }), [patients]);
+    return patients.filter((patient) => {
+      const matchesSearch =
+        !query ||
+        String(patient.id ?? "").toLowerCase().includes(query) ||
+        (patient.full_name || "").toLowerCase().includes(query) ||
+        (patient.first_name || "").toLowerCase().includes(query) ||
+        (patient.middle_name || "").toLowerCase().includes(query) ||
+        (patient.last_name || "").toLowerCase().includes(query);
 
-    // Search and filters
-    const filteredPatients = useMemo(() => {
-        const searchValue = search.trim().toLowerCase();
+      const matchesRegistration =
+        registrationFilter === "ALL" ||
+        patient.registration_type === registrationFilter;
 
-        return patients.filter((patient) => {
-            const matchesSearch =
-                !searchValue ||
-                String(patient.id).includes(searchValue) ||
-                (patient.full_name || "").toLowerCase().includes(searchValue) ||
-                (patient.first_name || "").toLowerCase().includes(searchValue) ||
-                (patient.last_name || "").toLowerCase().includes(searchValue);
+      const matchesStatus =
+        statusFilter === "ALL" ||
+        (statusFilter === "ACTIVE" && patient.is_active) ||
+        (statusFilter === "INACTIVE" && !patient.is_active);
 
-            const matchesRegistration =
-                registrationFilter === "ALL" ||
-                patient.registration_type === registrationFilter;
+      return (
+        matchesSearch &&
+        matchesRegistration &&
+        matchesStatus
+      );
+    });
+  }, [patients, search, registrationFilter, statusFilter]);
 
-            const matchesStatus =
-                statusFilter === "ALL" ||
-                (statusFilter === "ACTIVE" && patient.is_active) ||
-                (statusFilter === "INACTIVE" && !patient.is_active);
+  const openRegistrationForm = (type) => {
+    clearMessages();
+    setRegistrationType(type);
+    setFormOpen(true);
+  };
+
+  const closeRegistrationForm = () => {
+    setFormOpen(false);
+  };
+
+  const handleRegistrationSuccess = async () => {
+    setFormOpen(false);
+    setSuccess(
+      registrationType === "EMERGENCY"
+        ? "Emergency patient registered successfully."
+        : "Patient registered successfully."
+    );
+
+    await fetchPatients();
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
+      <div className="mx-auto max-w-7xl">
+
+        {/* Page Header */}
+        <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-800">
+              Patient Management
+            </h1>
+
+            <p className="mt-1 text-sm text-gray-500">
+              Manage patient registrations and medical records.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <button
+              type="button"
+              onClick={() => openRegistrationForm("EMERGENCY")}
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-amber-300 bg-white px-4 py-2.5 text-sm font-medium text-amber-700 hover:bg-amber-50"
+            >
+              <Siren size={18} />
+              Emergency Registration
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openRegistrationForm("STANDARD")}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              <UserPlus size={18} />
+              Register Patient
+            </button>
+          </div>
+        </div>
+
+        {/* Messages */}
+        {error && (
+          <div
+            role="alert"
+            className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            <span>{error}</span>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={fetchPatients}
+                disabled={loading}
+                className="font-semibold hover:underline disabled:opacity-50"
+              >
+                Retry
+              </button>
+
+              <button
+                type="button"
+                aria-label="Dismiss error"
+                onClick={() => setError("")}
+              >
+                <X size={17} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {success && (
+          <div
+            role="status"
+            className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"
+          >
+            <span>{success}</span>
+
+            <button
+              type="button"
+              aria-label="Dismiss success message"
+              onClick={() => setSuccess("")}
+            >
+              <X size={17} />
+            </button>
+          </div>
+        )}
+
+        {/* Summary Cards */}
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {summaryCards.map((card) => {
+            const Icon = card.icon;
 
             return (
-                matchesSearch &&
-                matchesRegistration &&
-                matchesStatus
+              <div
+                key={card.key}
+                className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium text-gray-500">
+                      {card.title}
+                    </p>
+
+                    <p className="mt-2 text-3xl font-bold text-gray-800">
+                      {summary[card.key]}
+                    </p>
+                  </div>
+
+                  <div
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${card.background} ${card.color}`}
+                  >
+                    <Icon size={23} />
+                  </div>
+                </div>
+              </div>
             );
-        });
-    }, [patients, search, registrationFilter, statusFilter]);
+          })}
+        </div>
 
-    return (
-        <Box
-            sx={{
-                p: { xs: 2, md: 3 },
-                minHeight: "100%",
-                bgcolor: "background.default",
-            }}
-        >
-            {/* Page heading */}
-            <Stack
-                direction={{ xs: "column", sm: "row" }}
-                justifyContent="space-between"
-                alignItems={{ xs: "flex-start", sm: "center" }}
-                spacing={2}
-                mb={3}
-            >
-                <Box>
-                    <Typography
-                        variant="h5"
-                        fontWeight={800}
-                        letterSpacing="-0.5px"
-                    >
-                        Patients
-                    </Typography>
+        {/* Patient Directory */}
+        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 
-                    <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        mt={0.5}
-                    >
-                        Manage patient registrations and medical records.
-                    </Typography>
-                </Box>
+          {/* Search and Filters */}
+          <div className="flex flex-col gap-4 border-b border-gray-200 p-4 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="font-semibold text-gray-800">
+                  Patient Directory
+                </h2>
 
-                <Stack direction="row" spacing={1} flexWrap="wrap">
-                    <Button
-                        variant="outlined"
-                        startIcon={<RefreshRoundedIcon />}
-                        onClick={fetchPatients}
-                        disabled={loading}
-                        sx={{
-                            borderRadius: 2,
-                            textTransform: "none",
-                            fontWeight: 700,
-                        }}
-                    >
-                        Refresh
-                    </Button>
+                <p className="mt-1 text-sm text-gray-500">
+                  Showing {filteredPatients.length} of {patients.length} patient records
+                </p>
+              </div>
 
-                    <Button
-                        variant="outlined"
-                        color="warning"
-                        startIcon={<EmergencyRoundedIcon />}
-                        onClick={() => openRegistrationForm("EMERGENCY")}
-                        sx={{
-                            borderRadius: 2,
-                            textTransform: "none",
-                            fontWeight: 700,
-                        }}
-                    >
-                        Emergency Registration
-                    </Button>
+              <button
+                type="button"
+                onClick={fetchPatients}
+                disabled={loading}
+                className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
+              >
+                <RefreshCw
+                  size={16}
+                  className={loading ? "animate-spin" : ""}
+                />
+                Refresh
+              </button>
+            </div>
 
-                    <Button
-                        variant="contained"
-                        startIcon={<PersonAddAlt1RoundedIcon />}
-                        onClick={() => openRegistrationForm("STANDARD")}
-                        sx={{
-                            borderRadius: 2,
-                            textTransform: "none",
-                            fontWeight: 700,
-                        }}
-                    >
-                        Register Patient
-                    </Button>
-                </Stack>
-            </Stack>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_190px_160px]">
+              {/* Search */}
+              <div className="relative">
+                <Search
+                  size={18}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                />
 
-            {/* Error message */}
-            {error && (
-                <Alert
-                    severity="error"
-                    sx={{ mb: 3 }}
-                    action={
-                        <Button
-                            color="inherit"
-                            size="small"
-                            onClick={fetchPatients}
-                        >
-                            Retry
-                        </Button>
-                    }
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search name or patient ID..."
+                  aria-label="Search patients"
+                  className="w-full rounded-lg border border-gray-300 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+
+              {/* Registration Filter */}
+              <select
+                value={registrationFilter}
+                onChange={(event) =>
+                  setRegistrationFilter(event.target.value)
+                }
+                aria-label="Filter by registration type"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              >
+                <option value="ALL">All registration types</option>
+                <option value="STANDARD">Standard</option>
+                <option value="EMERGENCY">Emergency</option>
+              </select>
+
+              {/* Status Filter */}
+              <select
+                value={statusFilter}
+                onChange={(event) =>
+                  setStatusFilter(event.target.value)
+                }
+                aria-label="Filter by patient status"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              >
+                <option value="ALL">All statuses</option>
+                <option value="ACTIVE">Active</option>
+                <option value="INACTIVE">Inactive</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Patient Table */}
+          {loading && patients.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-3 px-5 py-16">
+              <RefreshCw
+                size={28}
+                className="animate-spin text-blue-600"
+              />
+
+              <p className="text-sm text-gray-500">
+                Loading patient records...
+              </p>
+            </div>
+          ) : error && patients.length === 0 ? (
+            <div className="px-5 py-12 text-center">
+              <p className="text-sm text-gray-500">
+                Unable to display patient records.
+              </p>
+
+              <button
+                type="button"
+                onClick={fetchPatients}
+                className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              >
+                Try Again
+              </button>
+            </div>
+          ) : filteredPatients.length === 0 ? (
+            <div className="px-5 py-12 text-center">
+              <Users
+                size={34}
+                className="mx-auto mb-3 text-gray-300"
+              />
+
+              <p className="font-medium text-gray-700">
+                No patients found
+              </p>
+
+              <p className="mt-1 text-sm text-gray-500">
+                Try changing your search or filter criteria.
+              </p>
+
+              {(search ||
+                registrationFilter !== "ALL" ||
+                statusFilter !== "ALL") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setRegistrationFilter("ALL");
+                    setStatusFilter("ALL");
+                  }}
+                  className="mt-3 text-sm font-medium text-blue-600 hover:text-blue-700"
                 >
-                    {error}
-                </Alert>
-            )}
-
-            {/* Summary cards */}
-            <Box
-                display="grid"
-                gridTemplateColumns={{
-                    xs: "repeat(1, minmax(0, 1fr))",
-                    sm: "repeat(2, minmax(0, 1fr))",
-                    lg: "repeat(4, minmax(0, 1fr))",
-                }}
-                gap={2}
-                mb={3}
-            >
-                {summaryCards.map((card) => {
-                    const Icon = card.icon;
-
-                    return (
-                        <Card
-                            key={card.key}
-                            elevation={0}
-                            sx={{
-                                border: "1px solid",
-                                borderColor: "divider",
-                                borderRadius: 3,
-                            }}
-                        >
-                            <CardContent>
-                                <Stack
-                                    direction="row"
-                                    justifyContent="space-between"
-                                    alignItems="center"
-                                >
-                                    <Box>
-                                        <Typography
-                                            color="text.secondary"
-                                            fontSize={12}
-                                            fontWeight={600}
-                                        >
-                                            {card.title}
-                                        </Typography>
-
-                                        <Typography
-                                            variant="h4"
-                                            fontWeight={800}
-                                            mt={1}
-                                        >
-                                            {summary[card.key]}
-                                        </Typography>
-                                    </Box>
-
-                                    <Avatar
-                                        variant="rounded"
-                                        sx={{
-                                            width: 46,
-                                            height: 46,
-                                            bgcolor: card.background,
-                                            color: card.color,
-                                            borderRadius: 2.5,
-                                        }}
-                                    >
-                                        <Icon />
-                                    </Avatar>
-                                </Stack>
-                            </CardContent>
-                        </Card>
-                    );
-                })}
-            </Box>
-
-            {/* Patient directory */}
-            <Card
-                elevation={0}
-                sx={{
-                    border: "1px solid",
-                    borderColor: "divider",
-                    borderRadius: 3,
-                    overflow: "hidden",
-                }}
-            >
-                <Box
-                    p={2.5}
-                    display="flex"
-                    flexDirection={{ xs: "column", md: "row" }}
-                    justifyContent="space-between"
-                    alignItems={{ xs: "stretch", md: "center" }}
-                    gap={2}
-                >
-                    <Box>
-                        <Typography fontWeight={800} fontSize={16}>
-                            Patient Directory
-                        </Typography>
-
-                        <Typography
-                            variant="caption"
-                            color="text.secondary"
-                        >
-                            {filteredPatients.length} patient records
-                        </Typography>
-                    </Box>
-
-                    <Stack
-                        direction={{ xs: "column", sm: "row" }}
-                        spacing={1.5}
-                    >
-                        <TextField
-                            size="small"
-                            placeholder="Search name or patient ID"
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            sx={{
-                                minWidth: { sm: 230 },
-                                "& .MuiOutlinedInput-root": {
-                                    borderRadius: 2,
-                                },
-                            }}
-                            slotProps={{
-                                input: {
-                                    startAdornment: (
-                                        <InputAdornment position="start">
-                                            <SearchRoundedIcon
-                                                fontSize="small"
-                                                color="action"
-                                            />
-                                        </InputAdornment>
-                                    ),
-                                },
-                            }}
-                        />
-
-                        <TextField
-                            select
-                            size="small"
-                            label="Registration"
-                            value={registrationFilter}
-                            onChange={(event) =>
-                                setRegistrationFilter(event.target.value)
-                            }
-                            sx={{
-                                minWidth: 145,
-                                "& .MuiOutlinedInput-root": {
-                                    borderRadius: 2,
-                                },
-                            }}
-                        >
-                            <MenuItem value="ALL">All types</MenuItem>
-                            <MenuItem value="STANDARD">Standard</MenuItem>
-                            <MenuItem value="EMERGENCY">Emergency</MenuItem>
-                        </TextField>
-
-                        <TextField
-                            select
-                            size="small"
-                            label="Status"
-                            value={statusFilter}
-                            onChange={(event) =>
-                                setStatusFilter(event.target.value)
-                            }
-                            sx={{
-                                minWidth: 125,
-                                "& .MuiOutlinedInput-root": {
-                                    borderRadius: 2,
-                                },
-                            }}
-                        >
-                            <MenuItem value="ALL">All status</MenuItem>
-                            <MenuItem value="ACTIVE">Active</MenuItem>
-                            <MenuItem value="INACTIVE">Inactive</MenuItem>
-                        </TextField>
-                    </Stack>
-                </Box>
-
-                <Divider />
-
-                {loading ? (
-                    <Box
-                        py={9}
-                        display="flex"
-                        flexDirection="column"
-                        alignItems="center"
-                        gap={1.5}
-                    >
-                        <CircularProgress size={30} />
-
-                        <Typography
-                            color="text.secondary"
-                            fontSize={13}
-                        >
-                            Loading patient records...
-                        </Typography>
-                    </Box>
-                ) : (
-                    <PatientTable
-                        patients={filteredPatients}
-                        onView={setSelectedPatient}
-                    />
-                )}
-            </Card>
-
-            <PatientViewDialog
-                open={Boolean(selectedPatient)}
-                patientId={selectedPatient?.id}
-                onClose={() => setSelectedPatient(null)}
+                  Clear filters
+                </button>
+              )}
+            </div>
+          ) : (
+            <PatientTable
+              patients={filteredPatients}
+              onView={setSelectedPatient}
             />
+          )}
+        </div>
+      </div>
 
-            <PatientForm
-                open={formOpen}
-                registrationType={registrationType}
-                onClose={closeRegistrationForm}
-                onSuccess={() => {
-                    fetchPatients();
-                }}
-            />
-        </Box>
-    );
+      {/* Registration Form */}
+      <PatientForm
+        open={formOpen}
+        registrationType={registrationType}
+        onClose={closeRegistrationForm}
+        onSuccess={handleRegistrationSuccess}
+      />
+
+      {/* Patient Details */}
+      <PatientViewDialog
+        open={Boolean(selectedPatient)}
+        patientId={selectedPatient?.id}
+        onClose={() => setSelectedPatient(null)}
+      />
+    </div>
+  );
 }
 
 export default Patients;

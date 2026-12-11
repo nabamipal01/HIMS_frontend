@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": {
-        target: "http://192.168.0.8:8000",
+        target: "http://192.168.0.4:8000",
         changeOrigin: true,
       },
     },
