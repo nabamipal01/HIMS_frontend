@@ -7,7 +7,6 @@ import {
     DialogContent,
     Divider,
     IconButton,
-    Paper,
     Stack,
     Typography,
 } from "@mui/material";
@@ -17,9 +16,9 @@ import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
 import MedicalServicesRoundedIcon from "@mui/icons-material/MedicalServicesRounded";
 import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
-import PhoneRoundedIcon from "@mui/icons-material/PhoneRounded";
-import EmailRoundedIcon from "@mui/icons-material/EmailRounded";
 import BadgeRoundedIcon from "@mui/icons-material/BadgeRounded";
+
+import DoctorDepartmentSection from "./DoctorDepartmentSection";
 
 function formatDate(value) {
     if (!value) return "—";
@@ -448,6 +447,16 @@ export default function DoctorViewDialog({ open, doctor, onClose }) {
                             />
                         </Box>
                     </Box>
+
+                    <Divider sx={{ borderColor: "#eef2f6" }} />
+
+                    <ProfileSection
+                        icon={<MedicalServicesRoundedIcon fontSize="small" />}
+                        title="Department Assignments"
+                        description="Departments associated with this doctor"
+                    >
+                        <DoctorDepartmentSection doctorId={doctor.id} />
+                    </ProfileSection>
                 </Stack>
             </DialogContent>
         </Dialog>

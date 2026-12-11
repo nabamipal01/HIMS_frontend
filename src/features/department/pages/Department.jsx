@@ -7,7 +7,7 @@ import {
   createDepartment,
   updateDepartment,
   updateDepartmentStatus,
-} from "../api/department";
+} from "../api/departmentsApi";
 
 const emptyForm = {
   department_code: "",
@@ -42,12 +42,12 @@ export default function Department() {
       const list = Array.isArray(response)
         ? response
         : Array.isArray(response?.data)
-        ? response.data
-        : Array.isArray(response?.results)
-        ? response.results
-        : Array.isArray(response?.data?.results)
-        ? response.data.results
-        : [];
+          ? response.data
+          : Array.isArray(response?.results)
+            ? response.results
+            : Array.isArray(response?.data?.results)
+              ? response.data.results
+              : [];
 
       setDepartments(list);
     } catch (err) {
@@ -174,7 +174,7 @@ export default function Department() {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Failed to update department status."
+        "Failed to update department status."
       );
     } finally {
       setTogglingId(null);
@@ -336,11 +336,10 @@ export default function Department() {
 
                       <td className="px-5 py-4">
                         <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
-                            department.is_active
+                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${department.is_active
                               ? "bg-green-100 text-green-700"
                               : "bg-gray-100 text-gray-600"
-                          }`}
+                            }`}
                         >
                           {department.is_active ? "Active" : "Inactive"}
                         </span>
@@ -379,11 +378,10 @@ export default function Department() {
                             }
                             disabled={togglingId === department.id}
                             onClick={() => handleToggleStatus(department)}
-                            className={`rounded-md p-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-                              department.is_active
+                            className={`rounded-md p-2 disabled:cursor-not-allowed disabled:opacity-50 ${department.is_active
                                 ? "text-red-600 hover:bg-red-50"
                                 : "text-green-600 hover:bg-green-50"
-                            }`}
+                              }`}
                           >
                             <Power size={17} />
                           </button>
