@@ -1,7 +1,7 @@
+
 import {
   Avatar,
   Box,
-  Chip,
   Divider,
   IconButton,
   Menu,
@@ -10,11 +10,10 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+
 import NotificationsNoneRoundedIcon from "@mui/icons-material/NotificationsNoneRounded";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
-import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
-import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -35,18 +34,44 @@ const PAGE_MAP = {
 
 export default function Header() {
   const { user, logout } = useAuth();
+
   const navigate = useNavigate();
   const location = useLocation();
+
   const [anchor, setAnchor] = useState(null);
 
-  const name = user?.full_name || user?.name || user?.email || "User";
-  const role = user?.roleName || "No Role Assigned";
-  const page = PAGE_MAP[location.pathname] || "Dashboard";
-  const initials = name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
+  // User information
+  const name =
+    user?.full_name ||
+    user?.name ||
+    user?.email ||
+    "User";
+
+  const role = user?.is_superuser
+    ? "Super Admin"
+    : user?.roles?.[0]?.role_name || "No Role Assigned";
+
+  const accountLabel = `${role} Account`;
+
+  // Current page name
+  const page =
+    PAGE_MAP[location.pathname] ||
+    "HIMS";
+
+  // User initials
+  const initials = name
+    .split(" ")
+    .filter(Boolean)
+    .map((n) => n[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   const handleLogout = async () => {
     setAnchor(null);
+
     await logout();
+
     navigate("/login", { replace: true });
   };
 
@@ -62,41 +87,28 @@ export default function Header() {
         mb: 3,
         bgcolor: "#ffffff",
         borderRadius: 3,
-        boxShadow: "0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04)",
+        boxShadow:
+          "0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04)",
         border: "1px solid #f1f5f9",
       }}
     >
-      {/* Left — breadcrumb */}
-      <Stack direction="row" sx={{ alignItems: "center" }} spacing={0.5}>
-        <HomeRoundedIcon sx={{ fontSize: 16, color: "#94a3b8" }} />
-        <ChevronRightRoundedIcon sx={{ fontSize: 14, color: "#cbd5e1" }} />
-        <Typography fontSize={13} color="#94a3b8">
-          Hospital
-        </Typography>
-        <ChevronRightRoundedIcon sx={{ fontSize: 14, color: "#cbd5e1" }} />
-        <Typography fontSize={13} fontWeight={600} color="#0f172a">
-          {page}
-        </Typography>
-      </Stack>
+      {/* Left - Current page */}
+      <Typography
+        sx={{
+          fontSize: 15,
+          fontWeight: 700,
+          color: "#0f172a",
+        }}
+      >
+        {page}
+      </Typography>
 
-      {/* Center — role badge */}
-      <Box sx={{ display: { xs: "none", sm: "flex" }, justifyContent: "center" }}>
-        <Chip
-          label={role}
-          size="small"
-          sx={{
-            bgcolor: "#eff6ff",
-            color: "#2563eb",
-            fontWeight: 600,
-            fontSize: 11,
-            height: 24,
-            borderRadius: 1.5,
-          }}
-        />
-      </Box>
-
-      {/* Right — notifications + divider + profile */}
-      <Stack direction="row" sx={{ alignItems: "center" }} spacing={1}>
+      {/* Right - Notifications and Profile */}
+      <Stack
+        direction="row"
+        alignItems="center"
+        spacing={1}
+      >
         {/* Notifications */}
         <Tooltip title="Notifications">
           <IconButton
@@ -107,14 +119,28 @@ export default function Header() {
               borderRadius: 2,
               width: 36,
               height: 36,
-              "&:hover": { bgcolor: "#f1f5f9" },
+              "&:hover": {
+                bgcolor: "#f1f5f9",
+              },
             }}
           >
-            <NotificationsNoneRoundedIcon sx={{ fontSize: 18, color: "#64748b" }} />
+            <NotificationsNoneRoundedIcon
+              sx={{
+                fontSize: 18,
+                color: "#64748b",
+              }}
+            />
           </IconButton>
         </Tooltip>
 
-        <Divider orientation="vertical" flexItem sx={{ mx: 0.5, borderColor: "#f1f5f9" }} />
+        <Divider
+          orientation="vertical"
+          flexItem
+          sx={{
+            mx: 0.5,
+            borderColor: "#f1f5f9",
+          }}
+        />
 
         {/* Profile */}
         <Tooltip title="Account">
@@ -129,9 +155,11 @@ export default function Header() {
               borderRadius: 2.5,
               border: "1px solid #e2e8f0",
               bgcolor: "#f8fafc",
-              "&:hover": { bgcolor: "#f1f5f9" },
+              "&:hover": {
+                bgcolor: "#f1f5f9",
+              },
               transition: "all 0.15s",
-              alignItems: "center"
+              alignItems: "center",
             }}
           >
             <Avatar
@@ -140,12 +168,21 @@ export default function Header() {
                 height: 30,
                 fontSize: 12,
                 fontWeight: 700,
-                background: "linear-gradient(135deg, #2563eb, #1d4ed8)",
+                background:
+                  "linear-gradient(135deg, #2563eb, #1d4ed8)",
               }}
             >
               {initials}
             </Avatar>
-            <Box sx={{ display: { xs: "none", md: "block" } }}>
+
+            <Box
+              sx={{
+                display: {
+                  xs: "none",
+                  md: "block",
+                },
+              }}
+            >
               <Typography
                 sx={{
                   fontSize: 13,
@@ -156,13 +193,17 @@ export default function Header() {
               >
                 {name}
               </Typography>
+
+              {/* Role displayed only here */}
               <Typography
                 sx={{
                   fontSize: 11,
-                  color: "#94a3b8",
-                  lineHeight: 1.2
-                }}>
-                {role}
+                  color: "#64748b",
+                  lineHeight: 1.3,
+                  mt: 0.3,
+                }}
+              >
+                {accountLabel}
               </Typography>
             </Box>
           </Stack>
@@ -173,37 +214,92 @@ export default function Header() {
           anchorEl={anchor}
           open={Boolean(anchor)}
           onClose={() => setAnchor(null)}
-          PaperProps={{
-            elevation: 0,
-            sx: {
-              mt: 1.5,
-              minWidth: 180,
-              borderRadius: 2.5,
-              border: "1px solid #e2e8f0",
-              boxShadow: "0 8px 24px rgba(0,0,0,0.08)",
-              overflow: "visible",
+          slotProps={{
+            paper: {
+              elevation: 0,
+              sx: {
+                mt: 1.5,
+                minWidth: 200,
+                borderRadius: 2.5,
+                border: "1px solid #e2e8f0",
+                boxShadow:
+                  "0 8px 24px rgba(0,0,0,0.08)",
+                overflow: "visible",
+              },
             },
           }}
-          transformOrigin={{ horizontal: "right", vertical: "top" }}
-          anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
+          transformOrigin={{
+            horizontal: "right",
+            vertical: "top",
+          }}
+          anchorOrigin={{
+            horizontal: "right",
+            vertical: "bottom",
+          }}
         >
+          {/* User information */}
           <Box sx={{ px: 2, py: 1.5 }}>
-            <Typography fontSize={13} fontWeight={700} color="#0f172a">{name}</Typography>
-            <Typography fontSize={11} color="#94a3b8">{role}</Typography>
+            <Typography
+              fontSize={13}
+              fontWeight={700}
+              color="#0f172a"
+            >
+              {name}
+            </Typography>
+
+            <Typography
+              fontSize={11}
+              color="#94a3b8"
+            >
+              {user?.email}
+            </Typography>
           </Box>
+
           <Divider sx={{ borderColor: "#f1f5f9" }} />
+
+          {/* Profile */}
           <MenuItem
             onClick={() => setAnchor(null)}
-            sx={{ gap: 1.5, fontSize: 13, py: 1, color: "#334155" }}
+            sx={{
+              gap: 1.5,
+              fontSize: 13,
+              py: 1,
+              color: "#334155",
+
+              "&:hover": {
+                bgcolor: "#f8fafc",
+              },
+
+              "&.Mui-focusVisible": {
+                bgcolor: "transparent",
+              },
+
+              "&.Mui-selected": {
+                bgcolor: "transparent",
+              },
+            }}
           >
-            <PersonRoundedIcon fontSize="small" sx={{ color: "#64748b" }} />
+            <PersonRoundedIcon
+              fontSize="small"
+              sx={{ color: "#64748b" }}
+            />
             Profile
           </MenuItem>
+
+          {/* Logout */}
           <MenuItem
             onClick={handleLogout}
-            sx={{ gap: 1.5, fontSize: 13, py: 1, color: "#ef4444" }}
+            sx={{
+              gap: 1.5,
+              fontSize: 13,
+              py: 1,
+              color: "#ef4444",
+            }}
           >
-            <LogoutRoundedIcon fontSize="small" sx={{ color: "#ef4444" }} />
+            <LogoutRoundedIcon
+              fontSize="small"
+              sx={{ color: "#ef4444" }}
+            />
             Logout
           </MenuItem>
         </Menu>

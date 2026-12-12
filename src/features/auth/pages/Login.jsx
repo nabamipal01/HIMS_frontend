@@ -61,13 +61,21 @@ function Login() {
       );
 
       const { access, user: userData } = response.data.data || {};
-
-      if (!access || !userData) {
-        throw new Error("Access token or user not returned by server.");
+      console.log(userData);
+      if (
+        !access ||
+        !userData ||
+        !userData.id ||
+        !Array.isArray(userData.roles) ||
+        !Array.isArray(userData.permissions)
+      ) {
+        throw new Error("Invalid authentication response from server.");
       }
 
       await login(access, userData);
+
       navigate("/dashboard");
+
     } catch (err) {
       console.error("Login error:", err.response?.data || err);
 
@@ -80,6 +88,7 @@ function Login() {
         err.message ||
         "Login failed. Please check your credentials."
       );
+
     } finally {
       setLoading(false);
     }
@@ -294,7 +303,7 @@ function Login() {
             </button>
           </form>
 
-          <p className="mt-7 text-center text-sm text-[#172746] sm:text-base">
+          {/* <p className="mt-7 text-center text-sm text-[#172746] sm:text-base">
             Don&apos;t have an account?{" "}
             <Link
               to="/register"
@@ -302,7 +311,7 @@ function Login() {
             >
               Register here
             </Link>
-          </p>
+          </p> */}
         </div>
       </section>
     </main>

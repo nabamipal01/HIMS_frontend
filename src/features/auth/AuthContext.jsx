@@ -1,81 +1,160 @@
-import { createContext, useContext, useState, useEffect } from "react";
-import { getUserRoles } from "../users/api/usersApi";
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+
+import { getMe } from "./api/authApi";
 
 const AuthContext = createContext(null);
 
-// Fetch the roles assigned to a user and return a display string
-async function fetchUserRole(userId) {
-  try {
-    const res = await getUserRoles(userId);
-
-    const roles =
-      res.data?.data?.results ||
-      res.data?.data ||
-      res.data?.results ||
-      res.data ||
-      [];
-
-    if (!Array.isArray(roles) || roles.length === 0) {
-      return "No Role Assigned";
-    }
-
-    return roles
-      .map((r) => r?.role?.name || r?.name || r?.title || "")
-      .filter(Boolean)
-      .join(", ");
-  } catch {
-    return "No Role Assigned";
-  }
-}
-
 export const AuthProvider = ({ children }) => {
+
   const [user, setUser] = useState(() => {
     try {
-      const saved = localStorage.getItem("user");
-      return saved ? JSON.parse(saved) : null;
+      const savedUser = localStorage.getItem("user");
+      return savedUser ? JSON.parse(savedUser) : null;
     } catch {
       return null;
     }
   });
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(
+    () => Boolean(localStorage.getItem("access_token"))
+  );
 
-  // If user is loaded from storage but has no roleName, re-fetch it
-  useEffect(() => {
-    const stored = localStorage.getItem("user");
-    if (!stored) return;
-    const parsed = JSON.parse(stored);
-    if (parsed && !parsed.roleName) {
-      setLoading(true);
-      fetchUserRole(parsed.id).then((roleName) => {
-        const enriched = { ...parsed, roleName };
-        localStorage.setItem("user", JSON.stringify(enriched));
-        setUser(enriched);
-        setLoading(false);
-      });
-    }
-  }, []);
-
-  // login(accessToken, userData) — called from Login.jsx after successful API login
+  // Store authenticated user information after login.
   const login = async (accessToken, userData) => {
     localStorage.setItem("access_token", accessToken);
+    localStorage.setItem("user", JSON.stringify(userData));
 
-    // Fetch the user's role name from the API
-    const roleName = await fetchUserRole(userData.id);
-    const enrichedUser = { ...userData, roleName };
-
-    localStorage.setItem("user", JSON.stringify(enrichedUser));
-    setUser(enrichedUser);
+    setUser(userData);
   };
 
-  const logout = () => {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("user");
-    setUser(null);
+  // Fetch the latest authenticated user information.
+  const refreshUser = async () => {
+    try {
+      const response = await getMe();
+
+      const currentUser = response.data?.data;
+
+      if (!currentUser || !currentUser.id) {
+        throw new Error("Invalid user information received.");
+      }
+
+      localStorage.setItem(
+        "user",
+        JSON.stringify(currentUser)
+      );
+
+      setUser(currentUser);
+
+      return currentUser;
+
+    } catch (error) {
+      console.error(
+        "Unable to fetch current user:",
+        error.response?.data || error
+      );
+
+      throw error;
+    }
   };
+
+  // Restore and refresh user information when the app starts.
+  useEffect(() => {
+    const accessToken = localStorage.getItem("access_token");
+
+    if (!accessToken) {
+      localStorage.removeItem("user");
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+
+    let isMounted = true;
+
+    const initializeAuth = async () => {
+      try {
+        const response = await getMe();
+
+        const currentUser = response.data?.data;
+
+        if (!currentUser || !currentUser.id) {
+          throw new Error(
+            "Invalid user information received."
+          );
+        }
+
+        if (isMounted) {
+          localStorage.setItem(
+            "user",
+            JSON.stringify(currentUser)
+          );
+
+          setUser(currentUser);
+        }
+
+      } catch (error) {
+        console.error(
+          "Authentication initialization failed:",
+          error.response?.data || error
+        );
+
+        // Keep cached user information if the failure
+        // is a temporary network/server issue.
+        // The Axios interceptor handles failed refresh
+        // sessions by redirecting to the login page.
+
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    initializeAuth();
+
+    return () => {
+      isMounted = false;
+    };
+
+  }, []);
+
+  const logout = async () => {
+    try {
+      // Invalidate the backend refresh-token session.
+      await logoutRequest();
+
+    } catch (error) {
+      console.error(
+        "Backend logout failed:",
+        error.response?.data || error
+      );
+
+    } finally {
+      // Always clear local authentication information.
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("user");
+
+      setUser(null);
+    }
+  };
+
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        login,
+        logout,
+        loading,
+        setUser,
+        refreshUser,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
