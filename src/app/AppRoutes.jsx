@@ -7,7 +7,7 @@ import Registration from "../features/auth/pages/Registration";
 import Dashboard from "../features/dashboard/pages/Dashboard";
 import Roles from "../features/roles/pages/Roles";
 import Permissions from "../features/permissions/pages/Permission";
-
+import Profile from "../features/profile/pages/Profile";
 import AllUsers from "../features/users/pages/AllUsers";
 import FrontDeskUsers from "../features/users/pages/FrontDeskUsers";
 import DoctorUsers from "../features/users/pages/DoctorUsers";
@@ -41,6 +41,12 @@ export default function AppRoutes() {
             <Route
                 path="/dashboard"
                 element={<PrivateLayout><Dashboard /></PrivateLayout>}
+            />
+
+            {/* Profile */}
+            <Route
+                path="/profile"
+                element={<PrivateLayout><Profile /></PrivateLayout>}
             />
 
             {/* Users */}

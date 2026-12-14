@@ -11,7 +11,6 @@ import {
   Typography,
 } from "@mui/material";
 
-import NotificationsNoneRoundedIcon from "@mui/icons-material/NotificationsNoneRounded";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
 
@@ -21,6 +20,7 @@ import { useAuth } from "../features/auth/AuthContext";
 
 const PAGE_MAP = {
   "/dashboard": "Dashboard",
+  "/profile": "My Profile",
   "/users": "All Users",
   "/users/front-desk": "Reception / Front Desk",
   "/users/doctors": "Doctor / Clinician",
@@ -103,44 +103,12 @@ export default function Header() {
         {page}
       </Typography>
 
-      {/* Right - Notifications and Profile */}
+      {/* Right - Profile */}
       <Stack
         direction="row"
         alignItems="center"
         spacing={1}
       >
-        {/* Notifications */}
-        <Tooltip title="Notifications">
-          <IconButton
-            size="small"
-            sx={{
-              bgcolor: "#f8fafc",
-              border: "1px solid #e2e8f0",
-              borderRadius: 2,
-              width: 36,
-              height: 36,
-              "&:hover": {
-                bgcolor: "#f1f5f9",
-              },
-            }}
-          >
-            <NotificationsNoneRoundedIcon
-              sx={{
-                fontSize: 18,
-                color: "#64748b",
-              }}
-            />
-          </IconButton>
-        </Tooltip>
-
-        <Divider
-          orientation="vertical"
-          flexItem
-          sx={{
-            mx: 0.5,
-            borderColor: "#f1f5f9",
-          }}
-        />
 
         {/* Profile */}
         <Tooltip title="Account">
@@ -259,7 +227,10 @@ export default function Header() {
 
           {/* Profile */}
           <MenuItem
-            onClick={() => setAnchor(null)}
+            onClick={() => {
+              setAnchor(null);
+              navigate('/profile');
+            }}
             sx={{
               gap: 1.5,
               fontSize: 13,
