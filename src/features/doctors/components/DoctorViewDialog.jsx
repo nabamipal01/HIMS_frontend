@@ -172,54 +172,47 @@ export default function DoctorViewDialog({ open, doctor, onClose }) {
                     py: 3,
                 }}
             >
-                <Stack
-                    direction="row"
-                    justifyContent="space-between"
-                    alignItems="flex-start"
-                    spacing={2}
-                >
-                    <Box>
-                        <Typography
-                            fontSize={11}
-                            fontWeight={700}
-                            letterSpacing="1px"
-                            color="#a7f3d0"
-                            textTransform="uppercase"
-                        >
-                            Medical Staff
-                        </Typography>
+                
+<Stack
+  direction="row"
+  alignItems="flex-start"
+  sx={{ width: "100%" }}
+>
+  <Box sx={{ flex: 1, minWidth: 0 }}>
+    <Typography
+      fontSize={11}
+      fontWeight={700}
+      letterSpacing="1px"
+      color="#a7f3d0"
+      textTransform="uppercase"
+    >
+      Medical Staff
+    </Typography>
 
-                        <Typography
-                            fontSize={20}
-                            fontWeight={750}
-                            mt={0.5}
-                        >
-                            Doctor Profile
-                        </Typography>
+    <Typography fontSize={20} fontWeight={750} mt={0.5}>
+      Doctor Profile
+    </Typography>
 
-                        <Typography
-                            fontSize={12}
-                            color="#cbd5e1"
-                            mt={0.5}
-                        >
-                            Professional and personal information
-                        </Typography>
-                    </Box>
+    <Typography fontSize={12} color="#cbd5e1" mt={0.5}>
+      Professional and personal information
+    </Typography>
+  </Box>
 
-                    <IconButton
-                        onClick={onClose}
-                        size="small"
-                        sx={{
-                            color: "#ffffff",
-                            bgcolor: "rgba(255,255,255,0.12)",
-                            "&:hover": {
-                                bgcolor: "rgba(255,255,255,0.22)",
-                            },
-                        }}
-                    >
-                        <CloseRoundedIcon fontSize="small" />
-                    </IconButton>
-                </Stack>
+  <IconButton
+    onClick={onClose}
+    size="small"
+    sx={{
+      ml: 2,
+      flexShrink: 0,
+      color: "#ffffff",
+     
+      
+    }}
+  >
+    <CloseRoundedIcon fontSize="small" />
+  </IconButton>
+</Stack>
+
 
                 <Stack
                     direction={{ xs: "column", sm: "row" }}
