@@ -342,30 +342,33 @@ function PatientViewDialog({ open, patientId, onClose }) {
                 maxWidth="md"
                 scroll="paper"
             >
-                <DialogTitle sx={{ pb: 2 }}>
-                    <Stack
-                        direction="row"
-                        alignItems="center"
-                        justifyContent="space-between"
-                    >
-                        <Box>
-                            <Typography fontSize={19} fontWeight={800}>
-                                Patient Profile
-                            </Typography>
+                
+<DialogTitle sx={{ pb: 2, px: 3 }}>
+  <Stack
+    direction="row"
+    alignItems="flex-start"
+    sx={{ width: "100%" }}
+  >
+    <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Typography fontSize={19} fontWeight={800}>
+        Patient Profile
+      </Typography>
 
-                            <Typography
-                                variant="caption"
-                                color="text.secondary"
-                            >
-                                Patient #{patientId}
-                            </Typography>
-                        </Box>
+      <Typography variant="caption" color="text.secondary">
+        Patient #{patientId}
+      </Typography>
+    </Box>
 
-                        <IconButton onClick={onClose}>
-                            <CloseRoundedIcon />
-                        </IconButton>
-                    </Stack>
-                </DialogTitle>
+    <IconButton
+      onClick={onClose}
+      size="small"
+      sx={{ ml: 2, flexShrink: 0 }}
+    >
+      <CloseRoundedIcon />
+    </IconButton>
+  </Stack>
+</DialogTitle>
+
 
                 <Divider />
 
@@ -554,7 +557,7 @@ function PatientViewDialog({ open, patientId, onClose }) {
 
                             {/* Contacts */}
                             {activeTab === 1 && (
-                                <Stack spacing={2}>
+                                <Stack spacing={5}>
                                     <Stack
                                         direction="row"
                                         alignItems="center"
