@@ -65,9 +65,9 @@ function Login() {
       if (
         !access ||
         !userData ||
-        !userData.id ||
-        !Array.isArray(userData.roles) ||
-        !Array.isArray(userData.permissions)
+        !userData.id 
+        // !Array.isArray(userData.roles) ||
+        // !Array.isArray(userData.permissions)
       ) {
         throw new Error("Invalid authentication response from server.");
       }

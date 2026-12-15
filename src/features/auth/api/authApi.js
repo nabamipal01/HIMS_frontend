@@ -3,7 +3,7 @@ import api, { setCsrfToken } from "../../../services/api/axios";
 // GET /auth/csrf/
 export const getCsrf = async () => {
     const response = await api.get("/auth/csrf/");
-
+    console.log("CSRF response:", response); // Log the entire response data for debugging
     const csrfToken = response.data?.csrfToken;
 
     if (!csrfToken) {
