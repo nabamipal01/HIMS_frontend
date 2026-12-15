@@ -8,6 +8,7 @@ import {
   updateDepartment,
   updateDepartmentStatus,
 } from "../api/departmentsApi";
+import { formatDate } from "../../../services/utils/formatters";
 
 const emptyForm = {
   department_code: "",
@@ -190,16 +191,6 @@ export default function Department() {
     );
   });
 
-  const formatDate = (date) => {
-    if (!date) return "—";
-
-    const parsedDate = new Date(date);
-
-    return Number.isNaN(parsedDate.getTime())
-      ? "—"
-      : parsedDate.toLocaleDateString();
-  };
-
   return (
     <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
       <div className="mx-auto max-w-7xl">
@@ -337,8 +328,8 @@ export default function Department() {
                       <td className="px-5 py-4">
                         <span
                           className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${department.is_active
-                              ? "bg-green-100 text-green-700"
-                              : "bg-gray-100 text-gray-600"
+                            ? "bg-green-100 text-green-700"
+                            : "bg-gray-100 text-gray-600"
                             }`}
                         >
                           {department.is_active ? "Active" : "Inactive"}
@@ -379,8 +370,8 @@ export default function Department() {
                             disabled={togglingId === department.id}
                             onClick={() => handleToggleStatus(department)}
                             className={`rounded-md p-2 disabled:cursor-not-allowed disabled:opacity-50 ${department.is_active
-                                ? "text-red-600 hover:bg-red-50"
-                                : "text-green-600 hover:bg-green-50"
+                              ? "text-red-600 hover:bg-red-50"
+                              : "text-green-600 hover:bg-green-50"
                               }`}
                           >
                             <Power size={17} />

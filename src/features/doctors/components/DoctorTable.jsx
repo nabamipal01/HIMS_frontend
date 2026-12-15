@@ -2,25 +2,21 @@
 import {
     Avatar,
     Box,
-    Chip,
-    IconButton,
     Stack,
     Table,
     TableBody,
     TableCell,
     TableContainer,
     TableHead,
-    TablePagination,
     TableRow,
     Tooltip,
+    IconButton,
     Typography,
 } from "@mui/material";
 
 import VisibilityRoundedIcon from "@mui/icons-material/VisibilityRounded";
 import EditRoundedIcon from "@mui/icons-material/EditRounded";
-import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import BlockRoundedIcon from "@mui/icons-material/BlockRounded";
-import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
 
 const headerCellSx = {
     bgcolor: "#f8fafc",
@@ -53,26 +49,17 @@ const actionButtonSx = {
 
 export default function DoctorTable({
     doctors = [],
-    page,
-    rowsPerPage,
-    onPageChange,
-    onRowsPerPageChange,
     onView,
     onEdit,
-    onDelete,
-    onToggleStatus,
+    onDeactivate,
 }) {
-    const visibleDoctors = doctors.slice(
-        page * rowsPerPage,
-        page * rowsPerPage + rowsPerPage
-    );
 
     return (
         <Box>
             <TableContainer sx={{ overflowX: "auto" }}>
                 <Table
                     sx={{
-                        minWidth: 950,
+                        minWidth: 850,
                         borderCollapse: "separate",
                         borderSpacing: 0,
                     }}
@@ -100,12 +87,8 @@ export default function DoctorTable({
                                 Experience
                             </TableCell>
 
-                            <TableCell sx={headerCellSx}>
-                                Status
-                            </TableCell>
-
                             <TableCell
-                                align="right"
+                                align="center"
                                 sx={{ ...headerCellSx, pr: 3 }}
                             >
                                 Actions
@@ -115,10 +98,10 @@ export default function DoctorTable({
 
                     {/* Table body */}
                     <TableBody>
-                        {visibleDoctors.length === 0 ? (
+                        {doctors.length === 0 ? (
                             <TableRow>
                                 <TableCell
-                                    colSpan={7}
+                                    colSpan={6}
                                     align="center"
                                     sx={{
                                         py: 8,
@@ -162,7 +145,7 @@ export default function DoctorTable({
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            visibleDoctors.map((doctor) => (
+                            doctors.map((doctor) => (
                                 <TableRow
                                     key={doctor.id}
                                     hover
@@ -282,57 +265,9 @@ export default function DoctorTable({
                                         </Typography>
                                     </TableCell>
 
-                                    {/* Status */}
-                                    <TableCell sx={bodyCellSx}>
-                                        <Chip
-                                            label={
-                                                doctor.is_active
-                                                    ? "Active"
-                                                    : "Inactive"
-                                            }
-                                            size="small"
-                                            icon={
-                                                <Box
-                                                    component="span"
-                                                    sx={{
-                                                        width: 6,
-                                                        height: 6,
-                                                        borderRadius: "50%",
-                                                        bgcolor: doctor.is_active
-                                                            ? "#059669"
-                                                            : "#94a3b8",
-                                                        ml: "8px !important",
-                                                    }}
-                                                />
-                                            }
-                                            sx={{
-                                                height: 25,
-                                                borderRadius: 1.5,
-                                                bgcolor: doctor.is_active
-                                                    ? "#ecfdf5"
-                                                    : "#f1f5f9",
-                                                color: doctor.is_active
-                                                    ? "#047857"
-                                                    : "#64748b",
-                                                fontSize: 11,
-                                                fontWeight: 700,
-                                                border: "1px solid",
-                                                borderColor: doctor.is_active
-                                                    ? "#d1fae5"
-                                                    : "#e2e8f0",
-                                                "& .MuiChip-icon": {
-                                                    mr: 0.5,
-                                                },
-                                                "& .MuiChip-label": {
-                                                    px: 1,
-                                                },
-                                            }}
-                                        />
-                                    </TableCell>
-
                                     {/* Actions */}
                                     <TableCell
-                                        align="right"
+                                        align="center"
                                         sx={{ ...bodyCellSx, pr: 3 }}
                                     >
                                         <Stack
@@ -366,52 +301,20 @@ export default function DoctorTable({
                                                 </IconButton>
                                             </Tooltip>
 
-                                            <Tooltip
-                                                title={
-                                                    doctor.is_active
-                                                        ? "Deactivate doctor"
-                                                        : "Activate doctor"
-                                                }
-                                                arrow
-                                            >
+                                            <Tooltip title="Deactivate doctor" arrow>
                                                 <IconButton
                                                     size="small"
-                                                    onClick={() =>
-                                                        onToggleStatus(doctor)
-                                                    }
+                                                    onClick={() => onDeactivate(doctor)}
                                                     sx={{
                                                         ...actionButtonSx,
-                                                        color: doctor.is_active
-                                                            ? "#d97706"
-                                                            : "#059669",
+                                                        color: "#d97706",
                                                         "&:hover": {
-                                                            bgcolor: doctor.is_active
-                                                                ? "#fffbeb"
-                                                                : "#ecfdf5",
+                                                            bgcolor: "#fffbeb",
+                                                            color: "#b45309",
                                                         },
                                                     }}
                                                 >
-                                                    {doctor.is_active ? (
-                                                        <BlockRoundedIcon fontSize="small" />
-                                                    ) : (
-                                                        <CheckCircleOutlineRoundedIcon fontSize="small" />
-                                                    )}
-                                                </IconButton>
-                                            </Tooltip>
-
-                                            <Tooltip title="Delete doctor" arrow>
-                                                <IconButton
-                                                    size="small"
-                                                    onClick={() => onDelete(doctor)}
-                                                    sx={{
-                                                        ...actionButtonSx,
-                                                        "&:hover": {
-                                                            bgcolor: "#fef2f2",
-                                                            color: "#dc2626",
-                                                        },
-                                                    }}
-                                                >
-                                                    <DeleteOutlineRoundedIcon fontSize="small" />
+                                                    <BlockRoundedIcon fontSize="small" />
                                                 </IconButton>
                                             </Tooltip>
                                         </Stack>
@@ -422,36 +325,6 @@ export default function DoctorTable({
                     </TableBody>
                 </Table>
             </TableContainer>
-
-            {/* Pagination */}
-            <Box
-                sx={{
-                    borderTop: "1px solid #eef2f6",
-                    bgcolor: "#fbfcfe",
-                }}
-            >
-                <TablePagination
-                    component="div"
-                    count={doctors.length}
-                    page={page}
-                    onPageChange={onPageChange}
-                    rowsPerPage={rowsPerPage}
-                    onRowsPerPageChange={onRowsPerPageChange}
-                    rowsPerPageOptions={[5, 10, 25]}
-                    sx={{
-                        color: "#64748b",
-                        "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": {
-                            fontSize: 12,
-                        },
-                        "& .MuiTablePagination-select": {
-                            fontSize: 12,
-                        },
-                        "& .MuiIconButton-root": {
-                            borderRadius: 1.5,
-                        },
-                    }}
-                />
-            </Box>
         </Box>
     );
 }

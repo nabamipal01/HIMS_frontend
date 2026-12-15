@@ -22,9 +22,6 @@ import {
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
-import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
-import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
-import PersonOffRoundedIcon from "@mui/icons-material/PersonOffRounded";
 import MedicalServicesRoundedIcon from "@mui/icons-material/MedicalServicesRounded";
 import FilterListRoundedIcon from "@mui/icons-material/FilterListRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
@@ -33,7 +30,7 @@ import {
   getDoctors,
   createDoctor,
   patchDoctor,
-  deleteDoctor,
+  deactivateDoctor,
 } from "../api/doctorsApi";
 
 import { getUsers } from "../../users/api/usersApi";
@@ -41,6 +38,8 @@ import { getUsers } from "../../users/api/usersApi";
 import DoctorForm from "../components/DoctorForm";
 import DoctorTable from "../components/DoctorTable";
 import DoctorViewDialog from "../components/DoctorViewDialog";
+import ExportMenu from "../../../Components/common/ExportMenu";
+import { formatDate } from "../../../services/utils/formatters";
 
 // Handles common API list response formats.
 const extractList = (response) => {
@@ -86,71 +85,52 @@ const getErrorMessage = (error) => {
   return error?.message || "Something went wrong. Please try again.";
 };
 
-// Reusable summary card.
-function SummaryCard({ title, value, subtitle, icon, color, background }) {
-  return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: 2.5,
-        border: "1px solid #e8edf3",
-        borderRadius: 3,
-        bgcolor: "#ffffff",
-        height: "100%",
-        transition: "all 0.2s ease",
-        "&:hover": {
-          transform: "translateY(-3px)",
-          boxShadow: "0 8px 24px rgba(15, 23, 42, 0.07)",
-        },
-      }}
-    >
-      <Stack
-        direction="row"
-        alignItems="flex-start"
-        justifyContent="space-between"
-        spacing={2}
-      >
-        <Box>
-          <Typography variant="body2" color="#64748b" fontWeight={600}>
-            {title}
-          </Typography>
-
-          <Typography
-            variant="h4"
-            fontWeight={750}
-            color="#172554"
-            mt={1}
-            sx={{ letterSpacing: "-1px" }}
-          >
-            {value}
-          </Typography>
-
-          <Typography
-            variant="caption"
-            color="#94a3b8"
-            display="block"
-            mt={0.75}
-          >
-            {subtitle}
-          </Typography>
-        </Box>
-
-        <Avatar
-          variant="rounded"
-          sx={{
-            width: 48,
-            height: 48,
-            borderRadius: 2.5,
-            color,
-            bgcolor: background,
-          }}
-        >
-          {icon}
-        </Avatar>
-      </Stack>
-    </Paper>
-  );
-}
+const doctorExportColumns = [
+  {
+    header: "S.No.",
+    value: (_, index) => index + 1,
+  },
+  {
+    header: "Doctor Name",
+    accessor: "full_name",
+  },
+  {
+    header: "Gender",
+    accessor: "gender",
+  },
+  {
+    header: "D.O.B.",
+    value: (row) => formatDate(row.date_of_birth),
+  },
+  {
+    header: "Mobile Number",
+    accessor: "mobile_number",
+  },
+  {
+    header: "Email Address",
+    accessor: "email",
+  },
+  {
+    header: "Qualification",
+    accessor: "qualification",
+  },
+  {
+    header: "Specialization",
+    accessor: "specialization",
+  },
+  {
+    header: "Designation",
+    accessor: "designation",
+  },
+  {
+    header: "Experience",
+    value: (row) =>
+      row.experience_years != null &&
+        row.experience_years !== ""
+        ? `${row.experience_years} years`
+        : "—",
+  },
+];
 
 export default function Doctors() {
   const [doctors, setDoctors] = useState([]);
@@ -161,16 +141,13 @@ export default function Doctors() {
   const [pageError, setPageError] = useState("");
 
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
 
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState("create");
   const [selectedDoctor, setSelectedDoctor] = useState(null);
 
   const [viewOpen, setViewOpen] = useState(false);
-  const [doctorToDelete, setDoctorToDelete] = useState(null);
-  const [doctorToToggle, setDoctorToToggle] = useState(null);
+  const [doctorToDeactivate, setDoctorToDeactivate] = useState(null);
 
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -219,13 +196,19 @@ export default function Doctors() {
     );
   }, [allUsers, doctors]);
 
-  // Search doctor records.
+  // Only active doctors are displayed in the directory.
+  const activeDoctors = useMemo(
+    () => doctors.filter((doctor) => doctor.is_active !== false),
+    [doctors],
+  );
+
+  // Search only active doctors.
   const filteredDoctors = useMemo(() => {
     const term = search.toLowerCase().trim();
 
-    if (!term) return doctors;
+    if (!term) return activeDoctors;
 
-    return doctors.filter((doctor) => {
+    return activeDoctors.filter((doctor) => {
       const searchableValues = [
         doctor.doctor_id,
         doctor.full_name,
@@ -237,15 +220,10 @@ export default function Doctors() {
       ];
 
       return searchableValues.some((value) =>
-        String(value || "")
-          .toLowerCase()
-          .includes(term),
+        String(value || "").toLowerCase().includes(term),
       );
     });
-  }, [doctors, search]);
-
-  const activeCount = doctors.filter((doctor) => doctor.is_active).length;
-  const inactiveCount = doctors.length - activeCount;
+  }, [activeDoctors, search]);
 
   const openCreateForm = () => {
     setFormMode("create");
@@ -300,43 +278,18 @@ export default function Doctors() {
     }
   };
 
-  const handleToggleStatus = async () => {
-    if (!doctorToToggle) return;
-
-    const nextStatus = !doctorToToggle.is_active;
+  const handleDeactivate = async () => {
+    if (!doctorToDeactivate) return;
 
     setSubmitting(true);
 
     try {
-      await patchDoctor(doctorToToggle.id, {
-        is_active: nextStatus,
-      });
+      await deactivateDoctor(doctorToDeactivate.id);
 
-      setDoctorToToggle(null);
+      setDoctorToDeactivate(null);
 
-      showMessage(
-        nextStatus
-          ? "Doctor activated successfully."
-          : "Doctor deactivated successfully.",
-      );
+      showMessage("Doctor deactivated successfully.");
 
-      await fetchData();
-    } catch (error) {
-      showMessage(getErrorMessage(error), "error");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!doctorToDelete) return;
-
-    setSubmitting(true);
-
-    try {
-      await deleteDoctor(doctorToDelete.id);
-      setDoctorToDelete(null);
-      showMessage("Doctor profile deleted successfully.");
       await fetchData();
     } catch (error) {
       showMessage(getErrorMessage(error), "error");
@@ -432,47 +385,6 @@ export default function Doctors() {
         </Button>
       </Box>
 
-      {/* Summary cards */}
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: {
-            xs: "1fr",
-            sm: "repeat(2, minmax(0, 1fr))",
-            lg: "repeat(3, minmax(0, 1fr))",
-          },
-          gap: 2,
-          mb: 3,
-        }}
-      >
-        <SummaryCard
-          title="Total Doctors"
-          value={doctors.length}
-          subtitle="Registered doctor profiles"
-          icon={<GroupsRoundedIcon />}
-          color="#2563eb"
-          background="#eff6ff"
-        />
-
-        <SummaryCard
-          title="Active Doctors"
-          value={activeCount}
-          subtitle="Currently active profiles"
-          icon={<CheckCircleRoundedIcon />}
-          color="#059669"
-          background="#ecfdf5"
-        />
-
-        <SummaryCard
-          title="Inactive Doctors"
-          value={inactiveCount}
-          subtitle="Inactive or unavailable profiles"
-          icon={<PersonOffRoundedIcon />}
-          color="#d97706"
-          background="#fffbeb"
-        />
-      </Box>
-
       {/* Doctor directory */}
       <Paper
         elevation={0}
@@ -514,10 +426,7 @@ export default function Doctors() {
               size="small"
               placeholder="Search doctors..."
               value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(0);
-              }}
+              onChange={(event) => setSearch(event.target.value)}
               sx={{
                 width: { xs: "100%", sm: 280 },
                 "& .MuiOutlinedInput-root": {
@@ -546,6 +455,13 @@ export default function Doctors() {
                   ),
                 },
               }}
+            />
+
+            <ExportMenu
+              rows={filteredDoctors}
+              columns={doctorExportColumns}
+              filename="doctors"
+              title="Doctors List"
             />
 
             <Button
@@ -624,20 +540,12 @@ export default function Doctors() {
         ) : (
           <DoctorTable
             doctors={filteredDoctors}
-            page={page}
-            rowsPerPage={rowsPerPage}
-            onPageChange={(_, newPage) => setPage(newPage)}
-            onRowsPerPageChange={(event) => {
-              setRowsPerPage(parseInt(event.target.value, 10));
-              setPage(0);
-            }}
             onView={(doctor) => {
               setSelectedDoctor(doctor);
               setViewOpen(true);
             }}
             onEdit={openEditForm}
-            onDelete={setDoctorToDelete}
-            onToggleStatus={setDoctorToToggle}
+            onDeactivate={setDoctorToDeactivate}
           />
         )}
       </Paper>
@@ -735,10 +643,10 @@ export default function Doctors() {
         }}
       />
 
-      {/* Activate / deactivate confirmation */}
+      {/* Deactivate doctor confirmation */}
       <Dialog
-        open={Boolean(doctorToToggle)}
-        onClose={submitting ? undefined : () => setDoctorToToggle(null)}
+        open={Boolean(doctorToDeactivate)}
+        onClose={submitting ? undefined : () => setDoctorToDeactivate(null)}
         maxWidth="xs"
         fullWidth
         PaperProps={{
@@ -746,16 +654,14 @@ export default function Doctors() {
         }}
       >
         <DialogTitle sx={{ fontWeight: 750, color: "#172554" }}>
-          {doctorToToggle?.is_active
-            ? "Deactivate Doctor?"
-            : "Activate Doctor?"}
+          Deactivate Doctor?
         </DialogTitle>
 
         <DialogContent>
           <Typography fontSize={14} color="#64748b" lineHeight={1.7}>
-            Are you sure you want to{" "}
-            {doctorToToggle?.is_active ? "deactivate" : "activate"}{" "}
-            <strong>{doctorToToggle?.full_name}</strong>?
+            Are you sure you want to deactivate{" "}
+            <strong>{doctorToDeactivate?.full_name}</strong>?
+            This doctor will no longer appear in the active doctors list.
           </Typography>
 
           <Stack
@@ -767,7 +673,7 @@ export default function Doctors() {
           >
             <Button
               color="inherit"
-              onClick={() => setDoctorToToggle(null)}
+              onClick={() => setDoctorToDeactivate(null)}
               disabled={submitting}
               sx={{ textTransform: "none", borderRadius: 2 }}
             >
@@ -776,66 +682,12 @@ export default function Doctors() {
 
             <Button
               variant="contained"
-              color={doctorToToggle?.is_active ? "warning" : "success"}
-              onClick={handleToggleStatus}
+              color="warning"
+              onClick={handleDeactivate}
               disabled={submitting}
               sx={{ textTransform: "none", borderRadius: 2 }}
             >
-              Confirm
-            </Button>
-          </Stack>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete confirmation */}
-      <Dialog
-        open={Boolean(doctorToDelete)}
-        onClose={submitting ? undefined : () => setDoctorToDelete(null)}
-        maxWidth="xs"
-        fullWidth
-        PaperProps={{
-          sx: { borderRadius: 3, p: 0.5 },
-        }}
-      >
-        <DialogTitle sx={{ fontWeight: 750, color: "#172554" }}>
-          Delete Doctor Profile?
-        </DialogTitle>
-
-        <DialogContent>
-          <Alert
-            severity="warning"
-            sx={{ borderRadius: 2, alignItems: "center" }}
-          >
-            This will permanently delete the doctor profile for{" "}
-            <strong>{doctorToDelete?.full_name}</strong>, if your backend
-            implements permanent deletion. It should not delete the associated
-            HIMS user account.
-          </Alert>
-
-          <Stack
-            direction="row"
-            justifyContent="flex-end"
-            spacing={1}
-            mt={3}
-            mb={1}
-          >
-            <Button
-              color="inherit"
-              onClick={() => setDoctorToDelete(null)}
-              disabled={submitting}
-              sx={{ textTransform: "none", borderRadius: 2 }}
-            >
-              Cancel
-            </Button>
-
-            <Button
-              variant="contained"
-              color="error"
-              onClick={handleDelete}
-              disabled={submitting}
-              sx={{ textTransform: "none", borderRadius: 2 }}
-            >
-              Delete
+              Deactivate
             </Button>
           </Stack>
         </DialogContent>

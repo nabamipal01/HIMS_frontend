@@ -65,7 +65,7 @@ function Login() {
       if (
         !access ||
         !userData ||
-        !userData.id 
+        !userData.id
         // !Array.isArray(userData.roles) ||
         // !Array.isArray(userData.permissions)
       ) {

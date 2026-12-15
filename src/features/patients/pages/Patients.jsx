@@ -16,6 +16,9 @@ import PatientForm from "../components/PatientForm";
 import { getPatients } from "../api/patientsApi";
 import PatientTable from "../components/PatientTable";
 import PatientViewDialog from "../components/PatientViewDialog";
+import ExportMenu from "../../../Components/common/ExportMenu";
+import { formatDate } from "../../../services/utils/formatters";
+import PatientEditDialog from "../components/PatientEditDialog";
 
 const summaryCards = [
   {
@@ -48,6 +51,42 @@ const summaryCards = [
   },
 ];
 
+const patientExportColumns = [
+  {
+    header: "S.No.",
+    value: (_, index) => index + 1,
+  },
+  {
+    header: "Patient Name",
+    accessor: "full_name",
+  },
+  {
+    header: "Gender",
+    accessor: "gender",
+  },
+  {
+    header: "Date of Birth",
+    value: (row) => formatDate(row.date_of_birth),
+  },
+  {
+    header: "Age",
+    value: (row) =>
+      row.age != null ? `${row.age} years` : "—",
+  },
+  {
+    header: "Blood Group",
+    accessor: "blood_group",
+  },
+  {
+    header: "Registration Type",
+    accessor: "registration_type",
+  },
+  {
+    header: "Registered On",
+    value: (row) => formatDate(row.created_at),
+  },
+];
+
 function Patients() {
   const [patients, setPatients] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -61,6 +100,8 @@ function Patients() {
   const [registrationFilter, setRegistrationFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [selectedPatient, setSelectedPatient] = useState(null);
+
+  const [editingPatient, setEditingPatient] = useState(null);
 
   const clearMessages = () => {
     setError("");
@@ -90,8 +131,8 @@ function Patients() {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          err.response?.data?.detail ||
-          "Unable to load patients. Please try again."
+        err.response?.data?.detail ||
+        "Unable to load patients. Please try again."
       );
     } finally {
       setLoading(false);
@@ -162,6 +203,23 @@ function Patients() {
         ? "Emergency patient registered successfully."
         : "Patient registered successfully."
     );
+
+    await fetchPatients();
+  };
+
+  const openEditDialog = (patient) => {
+    clearMessages();
+    setEditingPatient(patient);
+  };
+
+  const closeEditDialog = () => {
+    setEditingPatient(null);
+  };
+
+  const handleEditSuccess = async () => {
+    setEditingPatient(null);
+
+    setSuccess("Patient details updated successfully.");
 
     await fetchPatients();
   };
@@ -296,19 +354,27 @@ function Patients() {
                   Showing {filteredPatients.length} of {patients.length} patient records
                 </p>
               </div>
-
-              <button
-                type="button"
-                onClick={fetchPatients}
-                disabled={loading}
-                className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
-              >
-                <RefreshCw
-                  size={16}
-                  className={loading ? "animate-spin" : ""}
+              <div className="flex items-center justify-center gap-2">
+                <ExportMenu
+                  rows={filteredPatients}
+                  columns={patientExportColumns}
+                  filename="patients"
+                  title="Patients List"
                 />
-                Refresh
-              </button>
+
+                <button
+                  type="button"
+                  onClick={fetchPatients}
+                  disabled={loading}
+                  className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
+                >
+                  <RefreshCw
+                    size={16}
+                    className={loading ? "animate-spin" : ""}
+                  />
+                  Refresh
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_190px_160px]">
@@ -403,23 +469,24 @@ function Patients() {
               {(search ||
                 registrationFilter !== "ALL" ||
                 statusFilter !== "ALL") && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearch("");
-                    setRegistrationFilter("ALL");
-                    setStatusFilter("ALL");
-                  }}
-                  className="mt-3 text-sm font-medium text-blue-600 hover:text-blue-700"
-                >
-                  Clear filters
-                </button>
-              )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch("");
+                      setRegistrationFilter("ALL");
+                      setStatusFilter("ALL");
+                    }}
+                    className="mt-3 text-sm font-medium text-blue-600 hover:text-blue-700"
+                  >
+                    Clear filters
+                  </button>
+                )}
             </div>
           ) : (
             <PatientTable
               patients={filteredPatients}
               onView={setSelectedPatient}
+              onEdit={openEditDialog}
             />
           )}
         </div>
@@ -438,6 +505,14 @@ function Patients() {
         open={Boolean(selectedPatient)}
         patientId={selectedPatient?.id}
         onClose={() => setSelectedPatient(null)}
+      />
+
+      {/* Edit Patient */}
+      <PatientEditDialog
+        open={Boolean(editingPatient)}
+        patient={editingPatient}
+        onClose={closeEditDialog}
+        onSuccess={handleEditSuccess}
       />
     </div>
   );

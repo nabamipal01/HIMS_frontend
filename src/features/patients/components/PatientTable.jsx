@@ -10,53 +10,22 @@ import {
     TableCell,
     TableContainer,
     TableHead,
-    TablePagination,
     TableRow,
     Tooltip,
     Typography,
 } from "@mui/material";
 
 import VisibilityRoundedIcon from "@mui/icons-material/VisibilityRounded";
+import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
 import LocalHospitalRoundedIcon from "@mui/icons-material/LocalHospitalRounded";
 
-import { useState } from "react";
+import { formatDate } from "../../../services/utils/formatters";
 
-function formatDate(value) {
-    if (!value) return "—";
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) return "—";
-
-    return date.toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-    });
-}
-
-function PatientTable({ patients, onView }) {
-    const [page, setPage] = useState(0);
-    const [rowsPerPage, setRowsPerPage] = useState(10);
-
-    const handlePageChange = (event, newPage) => {
-        setPage(newPage);
-    };
-
-    const handleRowsPerPageChange = (event) => {
-        setRowsPerPage(Number(event.target.value));
-        setPage(0);
-    };
-
-    const visiblePatients = patients.slice(
-        page * rowsPerPage,
-        page * rowsPerPage + rowsPerPage
-    );
-
+function PatientTable({ patients = [], onView, onEdit }) {
     return (
         <Box>
-            <TableContainer>
+            <TableContainer sx={{ overflowX: "auto" }}>
                 <Table sx={{ minWidth: 850 }}>
                     <TableHead>
                         <TableRow
@@ -83,8 +52,8 @@ function PatientTable({ patients, onView }) {
                     </TableHead>
 
                     <TableBody>
-                        {visiblePatients.length > 0 ? (
-                            visiblePatients.map((patient) => (
+                        {patients.length > 0 ? (
+                            patients.map((patient) => (
                                 <TableRow
                                     key={patient.id}
                                     hover
@@ -115,21 +84,12 @@ function PatientTable({ patients, onView }) {
                                                 <PersonRoundedIcon />
                                             </Avatar>
 
-                                            <Box>
-                                                <Typography
-                                                    fontWeight={700}
-                                                    fontSize={13}
-                                                >
-                                                    {patient.full_name || "Unnamed Patient"}
-                                                </Typography>
-
-                                                <Typography
-                                                    variant="caption"
-                                                    color="text.secondary"
-                                                >
-                                                    Patient #{patient.id}
-                                                </Typography>
-                                            </Box>
+                                            <Typography
+                                                fontWeight={700}
+                                                fontSize={13}
+                                            >
+                                                {patient.full_name || "Unnamed Patient"}
+                                            </Typography>
                                         </Stack>
                                     </TableCell>
 
@@ -219,27 +179,40 @@ function PatientTable({ patients, onView }) {
                                         />
                                     </TableCell>
 
-                                    {/* Action */}
+                                    {/* Actions */}
                                     <TableCell align="center">
-                                        <Tooltip title="View patient">
-                                            <IconButton
-                                                size="small"
-                                                color="primary"
-                                                onClick={() => onView(patient)}
-                                            >
-                                                <VisibilityRoundedIcon fontSize="small" />
-                                            </IconButton>
-                                        </Tooltip>
+                                        <Stack
+                                            direction="row"
+                                            spacing={0.5}
+                                            justifyContent="center"
+                                        >
+                                            <Tooltip title="View patient">
+                                                <IconButton
+                                                    size="small"
+                                                    color="primary"
+                                                    onClick={() => onView?.(patient)}
+                                                >
+                                                    <VisibilityRoundedIcon fontSize="small" />
+                                                </IconButton>
+                                            </Tooltip>
+
+                                            <Tooltip title="Edit patient">
+                                                <IconButton
+                                                    size="small"
+                                                    color="secondary"
+                                                    onClick={() => onEdit?.(patient)}
+                                                >
+                                                    <EditRoundedIcon fontSize="small" />
+                                                </IconButton>
+                                            </Tooltip>
+                                        </Stack>
                                     </TableCell>
                                 </TableRow>
                             ))
                         ) : (
                             <TableRow>
                                 <TableCell colSpan={7}>
-                                    <Box
-                                        py={7}
-                                        textAlign="center"
-                                    >
+                                    <Box py={7} textAlign="center">
                                         <PersonRoundedIcon
                                             sx={{
                                                 fontSize: 42,
@@ -268,16 +241,6 @@ function PatientTable({ patients, onView }) {
                     </TableBody>
                 </Table>
             </TableContainer>
-
-            <TablePagination
-                component="div"
-                count={patients.length}
-                page={page}
-                onPageChange={handlePageChange}
-                rowsPerPage={rowsPerPage}
-                onRowsPerPageChange={handleRowsPerPageChange}
-                rowsPerPageOptions={[5, 10, 25, 50]}
-            />
         </Box>
     );
 }

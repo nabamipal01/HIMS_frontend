@@ -49,9 +49,7 @@ export default function Header() {
 
   const role = user?.is_superuser
     ? "Super Admin"
-    : user?.roles?.[0]?.role_name || "No Role Assigned";
-
-  const accountLabel = `${role} Account`;
+    : user?.roles?.[0]?.role_name || "";
 
   // Current page name
   const page =
@@ -162,17 +160,18 @@ export default function Header() {
                 {name}
               </Typography>
 
-              {/* Role displayed only here */}
-              <Typography
-                sx={{
-                  fontSize: 11,
-                  color: "#64748b",
-                  lineHeight: 1.3,
-                  mt: 0.3,
-                }}
-              >
-                {accountLabel}
-              </Typography>
+              {role && (
+                <Typography
+                  sx={{
+                    fontSize: 11,
+                    color: "#64748b",
+                    lineHeight: 1.3,
+                    mt: 0.3,
+                  }}
+                >
+                  {role} Account
+                </Typography>
+              )}
             </Box>
           </Stack>
         </Tooltip>
