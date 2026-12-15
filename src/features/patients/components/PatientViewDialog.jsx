@@ -40,6 +40,7 @@ import {
 import PatientContactDialog from "./PatientContactDialog";
 import PatientAddressDialog from "./PatientAddressDialog";
 import PatientIdentifierDialog from "./PatientIdentifierDialog";
+import { formatDate } from "../../../services/utils/formatters";
 
 function Detail({ label, value }) {
     return (
@@ -315,20 +316,6 @@ function PatientViewDialog({ open, patientId, onClose }) {
         setIdentifierActionError("");
     };
 
-    const formatDate = (value) => {
-        if (!value) return "—";
-
-        const date = new Date(value);
-
-        return Number.isNaN(date.getTime())
-            ? "—"
-            : date.toLocaleDateString("en-IN", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-            });
-    };
-
     const activeContacts = contacts.filter((item) => item.is_active);
     const activeAddresses = addresses.filter((item) => item.is_active);
     const activeIdentifiers = identifiers.filter((item) => item.is_active);
@@ -342,32 +329,32 @@ function PatientViewDialog({ open, patientId, onClose }) {
                 maxWidth="md"
                 scroll="paper"
             >
-                
-<DialogTitle sx={{ pb: 2, px: 3 }}>
-  <Stack
-    direction="row"
-    alignItems="flex-start"
-    sx={{ width: "100%" }}
-  >
-    <Box sx={{ flex: 1, minWidth: 0 }}>
-      <Typography fontSize={19} fontWeight={800}>
-        Patient Profile
-      </Typography>
 
-      <Typography variant="caption" color="text.secondary">
-        Patient #{patientId}
-      </Typography>
-    </Box>
+                <DialogTitle sx={{ pb: 2, px: 3 }}>
+                    <Stack
+                        direction="row"
+                        alignItems="flex-start"
+                        sx={{ width: "100%" }}
+                    >
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                            <Typography fontSize={19} fontWeight={800}>
+                                Patient Profile
+                            </Typography>
 
-    <IconButton
-      onClick={onClose}
-      size="small"
-      sx={{ ml: 2, flexShrink: 0 }}
-    >
-      <CloseRoundedIcon />
-    </IconButton>
-  </Stack>
-</DialogTitle>
+                            <Typography variant="caption" color="text.secondary">
+                                Patient #{patientId}
+                            </Typography>
+                        </Box>
+
+                        <IconButton
+                            onClick={onClose}
+                            size="small"
+                            sx={{ ml: 2, flexShrink: 0 }}
+                        >
+                            <CloseRoundedIcon />
+                        </IconButton>
+                    </Stack>
+                </DialogTitle>
 
 
                 <Divider />

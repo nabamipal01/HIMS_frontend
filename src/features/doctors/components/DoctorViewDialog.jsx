@@ -20,20 +20,6 @@ import BadgeRoundedIcon from "@mui/icons-material/BadgeRounded";
 
 import DoctorDepartmentSection from "./DoctorDepartmentSection";
 
-function formatDate(value) {
-    if (!value) return "—";
-
-    const date = new Date(`${value}T00:00:00`);
-
-    if (Number.isNaN(date.getTime())) return value;
-
-    return new Intl.DateTimeFormat("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-    }).format(date);
-}
-
 function Detail({ label, value }) {
     return (
         <Box
