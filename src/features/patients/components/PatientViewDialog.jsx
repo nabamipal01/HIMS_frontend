@@ -2,900 +2,1253 @@
 import { useCallback, useEffect, useState } from "react";
 
 import {
-    Alert,
-    Avatar,
-    Box,
-    Button,
-    Chip,
-    CircularProgress,
-    Dialog,
-    DialogContent,
-    DialogTitle,
-    Divider,
-    IconButton,
-    Paper,
-    Stack,
-    Tab,
-    Tabs,
-    Tooltip,
-    Typography,
+  Alert,
+  Avatar,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  IconButton,
+  Paper,
+  Stack,
+  Tab,
+  Tabs,
+  Tooltip,
+  Typography,
 } from "@mui/material";
 
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
-import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
+import PersonRoundedIcon from "@mui/icons-material/Person";
+import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
+import ContactPhoneRoundedIcon from "@mui/icons-material/ContactPhoneRounded";
 
 import { getPatientById } from "../api/patientsApi";
+
 import {
-    getPatientContacts,
-    deactivatePatientContact,
+  getPatientContacts,
+  deactivatePatientContact,
 } from "../api/patientContactsApi";
-import { getPatientAddresses, deactivatePatientAddress } from "../api/patientAddressesApi";
+
 import {
-    getPatientIdentifiers,
-} from "../api/patientIdentifiersApi";
+  getPatientAddresses,
+  deactivatePatientAddress,
+} from "../api/patientAddressesApi";
+
+import { getPatientIdentifiers } from "../api/patientIdentifiersApi";
 
 import PatientContactDialog from "./PatientContactDialog";
 import PatientAddressDialog from "./PatientAddressDialog";
 import PatientIdentifierDialog from "./PatientIdentifierDialog";
+
 import { formatDate } from "../../../services/utils/formatters";
 
-function Detail({ label, value }) {
-    return (
-        <Box sx={{ minWidth: 0 }}>
-            <Typography
-                fontSize={11}
-                color="text.secondary"
-                fontWeight={600}
-                mb={0.4}
-            >
-                {label}
-            </Typography>
+// -----------------------------------------------------------------------------
+// Helpers
+// -----------------------------------------------------------------------------
 
-            <Typography
-                fontSize={13}
-                fontWeight={600}
-                sx={{ overflowWrap: "anywhere" }}
-            >
-                {value || "—"}
-            </Typography>
-        </Box>
-    );
+function getPatientName(patient) {
+  return (
+    patient?.full_name ||
+    [
+      patient?.first_name,
+      patient?.middle_name,
+      patient?.last_name,
+    ]
+      .filter(Boolean)
+      .join(" ") ||
+    "Patient"
+  );
 }
 
-
-function EmptyState({ message }) {
-    return (
-        <Box py={5} textAlign="center">
-            <Typography color="text.secondary" fontSize={13}>
-                {message}
-            </Typography>
-        </Box>
-    );
+function getErrorMessage(error, fallback) {
+  return (
+    error?.response?.data?.message ||
+    error?.response?.data?.detail ||
+    fallback
+  );
 }
-
-
-function SectionHeader({ icon: Icon, title, count }) {
-    return (
-        <Stack
-            direction="row"
-            alignItems="center"
-            justifyContent="space-between"
-            mb={2}
-        >
-            <Stack direction="row" alignItems="center" spacing={1}>
-                <Icon color="action" fontSize="small" />
-
-                <Typography fontWeight={750} fontSize={14}>
-                    {title}
-                </Typography>
-            </Stack>
-
-            {count !== undefined && (
-                <Chip
-                    size="small"
-                    label={`${count} records`}
-                    variant="outlined"
-                />
-            )}
-        </Stack>
-    );
-}
-
 
 function extractList(response) {
-    const data = response?.data?.data;
+  const data = response?.data?.data;
 
-    if (Array.isArray(data)) {
-        return data;
-    }
+  if (Array.isArray(data)) {
+    return data;
+  }
 
-    return Array.isArray(data?.results) ? data.results : [];
+  return Array.isArray(data?.results) ? data.results : [];
 }
 
+function safeFormatDate(value) {
+  if (!value) return "—";
+
+  try {
+    return formatDate(value) || "—";
+  } catch {
+    return "—";
+  }
+}
+
+function displayValue(value) {
+  if (value === null || value === undefined || value === "") {
+    return "—";
+  }
+
+  return String(value);
+}
+
+// -----------------------------------------------------------------------------
+// Reusable form field
+// -----------------------------------------------------------------------------
+
+function FormField({ label, value }) {
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <Typography
+        component="div"
+        sx={{
+          display: "block",
+          mb: 0.75,
+          fontSize: 12,
+          fontWeight: 650,
+          color: "#64748b",
+          letterSpacing: "0.2px",
+        }}
+      >
+        {label}
+      </Typography>
+
+      <Box
+        sx={{
+          minHeight: 44,
+          px: 1.5,
+          py: 1.1,
+          display: "flex",
+          alignItems: "center",
+          border: "1px solid #dbe3ed",
+          borderRadius: 1.5,
+          bgcolor: "#f8fafc",
+          color: "#1e293b",
+          fontSize: 13,
+          fontWeight: 500,
+          overflowWrap: "anywhere",
+          boxSizing: "border-box",
+          transition: "border-color 0.2s ease",
+        }}
+      >
+        {displayValue(value)}
+      </Box>
+    </Box>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Reusable form section
+// -----------------------------------------------------------------------------
+
+function FormSection({ title, subtitle, children }) {
+  return (
+    <Paper
+      elevation={0}
+      sx={{
+        border: "1px solid #e2e8f0",
+        borderRadius: 2,
+        overflow: "hidden",
+        bgcolor: "#fff",
+      }}
+    >
+      <Box
+        sx={{
+          px: { xs: 2, sm: 2.5 },
+          py: 1.75,
+          bgcolor: "#f1f5f9",
+          borderBottom: "1px solid #e2e8f0",
+        }}
+      >
+        <Typography
+          sx={{
+            fontSize: 13,
+            fontWeight: 750,
+            color: "#334155",
+          }}
+        >
+          {title}
+        </Typography>
+
+        {subtitle && (
+          <Typography
+            sx={{
+              mt: 0.4,
+              fontSize: 11,
+              color: "#64748b",
+            }}
+          >
+            {subtitle}
+          </Typography>
+        )}
+      </Box>
+
+      <Box
+        sx={{
+          p: { xs: 2, sm: 2.5 },
+          display: "grid",
+          gridTemplateColumns: {
+            xs: "minmax(0, 1fr)",
+            sm: "repeat(2, minmax(0, 1fr))",
+          },
+          gap: { xs: 2, sm: 2.5 },
+        }}
+      >
+        {children}
+      </Box>
+    </Paper>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Empty state
+// -----------------------------------------------------------------------------
+
+function EmptyState({ message }) {
+  return (
+    <Box py={5} textAlign="center">
+      <Typography color="text.secondary" fontSize={13}>
+        {message}
+      </Typography>
+    </Box>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Main component
+// -----------------------------------------------------------------------------
 
 function PatientViewDialog({ open, patientId, onClose }) {
-    const [activeTab, setActiveTab] = useState(0);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
+  const [activeTab, setActiveTab] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-    const [patient, setPatient] = useState(null);
-    const [contacts, setContacts] = useState([]);
-    const [addresses, setAddresses] = useState([]);
-    const [identifiers, setIdentifiers] = useState([]);
+  const [patient, setPatient] = useState(null);
+  const [contacts, setContacts] = useState([]);
+  const [addresses, setAddresses] = useState([]);
+  const [identifiers, setIdentifiers] = useState([]);
 
-    const [contactDialogOpen, setContactDialogOpen] = useState(false);
-    const [selectedContact, setSelectedContact] = useState(null);
-    const [contactActionError, setContactActionError] = useState("");
+  const [contactDialogOpen, setContactDialogOpen] = useState(false);
+  const [selectedContact, setSelectedContact] = useState(null);
+  const [contactActionError, setContactActionError] = useState("");
 
-    const [addressDialogOpen, setAddressDialogOpen] = useState(false);
-    const [selectedAddress, setSelectedAddress] = useState(null);
-    const [addressActionError, setAddressActionError] = useState("");
+  const [addressDialogOpen, setAddressDialogOpen] = useState(false);
+  const [selectedAddress, setSelectedAddress] = useState(null);
+  const [addressActionError, setAddressActionError] = useState("");
 
-    const [identifierDialogOpen, setIdentifierDialogOpen] = useState(false);
-    const [selectedIdentifier, setSelectedIdentifier] = useState(null);
-    const [identifierActionError, setIdentifierActionError] = useState("");
+  const [identifierDialogOpen, setIdentifierDialogOpen] = useState(false);
+  const [selectedIdentifier, setSelectedIdentifier] = useState(null);
+  const [identifierActionError, setIdentifierActionError] = useState("");
 
-    // Reusable profile-loading function.
-    // It is used both when opening the profile and after contact changes.
-    const loadPatientProfile = useCallback(
-        async (isCancelled = () => false) => {
-            if (!patientId) return;
+  // ---------------------------------------------------------------------------
+  // Load patient profile
+  // ---------------------------------------------------------------------------
 
-            setLoading(true);
-            setError("");
+  const loadPatientProfile = useCallback(
+    async (isCancelled = () => false) => {
+      if (!patientId) return;
 
-            try {
-                const [
-                    patientResponse,
-                    contactsResponse,
-                    addressesResponse,
-                    identifiersResponse,
-                ] = await Promise.all([
-                    getPatientById(patientId),
-                    getPatientContacts(patientId),
-                    getPatientAddresses(patientId),
-                    getPatientIdentifiers(patientId),
-                ]);
+      setLoading(true);
+      setError("");
 
-                if (isCancelled()) return;
+      try {
+        const [
+          patientResponse,
+          contactsResponse,
+          addressesResponse,
+          identifiersResponse,
+        ] = await Promise.all([
+          getPatientById(patientId),
+          getPatientContacts(patientId),
+          getPatientAddresses(patientId),
+          getPatientIdentifiers(patientId),
+        ]);
 
-                setPatient(patientResponse?.data?.data || null);
-                setContacts(extractList(contactsResponse));
-                setAddresses(extractList(addressesResponse));
-                setIdentifiers(extractList(identifiersResponse));
-            } catch (err) {
-                if (isCancelled()) return;
+        if (isCancelled()) return;
 
-                setError(
-                    err.response?.data?.message ||
-                    err.response?.data?.detail ||
-                    "Unable to load patient profile."
-                );
-            } finally {
-                if (!isCancelled()) {
-                    setLoading(false);
-                }
-            }
-        },
-        [patientId]
+        setPatient(patientResponse?.data?.data || null);
+        setContacts(extractList(contactsResponse));
+        setAddresses(extractList(addressesResponse));
+        setIdentifiers(extractList(identifiersResponse));
+      } catch (err) {
+        if (isCancelled()) return;
+
+        setError(
+          getErrorMessage(err, "Unable to load patient profile.")
+        );
+      } finally {
+        if (!isCancelled()) {
+          setLoading(false);
+        }
+      }
+    },
+    [patientId]
+  );
+
+  useEffect(() => {
+    if (!open || !patientId) return;
+
+    let cancelled = false;
+
+    loadPatientProfile(() => cancelled);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, patientId, loadPatientProfile]);
+
+  // ---------------------------------------------------------------------------
+  // Reset state when the dialog closes
+  // ---------------------------------------------------------------------------
+
+  useEffect(() => {
+    if (open) return;
+
+    setActiveTab(0);
+    setPatient(null);
+    setContacts([]);
+    setAddresses([]);
+    setIdentifiers([]);
+    setError("");
+
+    setContactActionError("");
+    setContactDialogOpen(false);
+    setSelectedContact(null);
+
+    setAddressActionError("");
+    setAddressDialogOpen(false);
+    setSelectedAddress(null);
+
+    setIdentifierActionError("");
+    setIdentifierDialogOpen(false);
+    setSelectedIdentifier(null);
+    setIdentifierActionError("");
+  }, [open]);
+
+  // ---------------------------------------------------------------------------
+  // Contact actions
+  // ---------------------------------------------------------------------------
+
+  const openAddContact = () => {
+    setSelectedContact(null);
+    setContactActionError("");
+    setContactDialogOpen(true);
+  };
+
+  const openEditContact = (contact) => {
+    setSelectedContact(contact);
+    setContactActionError("");
+    setContactDialogOpen(true);
+  };
+
+  const closeContactDialog = () => {
+    setContactDialogOpen(false);
+    setSelectedContact(null);
+  };
+
+  const handleDeactivateContact = async (contactId) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to deactivate this contact?"
     );
 
-    // Load profile whenever the dialog opens or patient changes.
-    useEffect(() => {
-        if (!open || !patientId) return;
+    if (!confirmed) return;
 
-        let cancelled = false;
+    try {
+      setContactActionError("");
 
-        loadPatientProfile(() => cancelled);
+      await deactivatePatientContact(patientId, contactId);
+      await loadPatientProfile();
+    } catch (err) {
+      setContactActionError(
+        getErrorMessage(err, "Unable to deactivate this contact.")
+      );
+    }
+  };
 
-        return () => {
-            cancelled = true;
-        };
-    }, [open, patientId, loadPatientProfile]);
+  // ---------------------------------------------------------------------------
+  // Address actions
+  // ---------------------------------------------------------------------------
 
-    // Reset profile state when the dialog closes.
-    useEffect(() => {
-        if (!open) {
-            setActiveTab(0);
-            setPatient(null);
-            setContacts([]);
-            setAddresses([]);
-            setIdentifiers([]);
-            setError("");
+  const openAddAddress = () => {
+    setSelectedAddress(null);
+    setAddressActionError("");
+    setAddressDialogOpen(true);
+  };
 
-            setContactActionError("");
-            setContactDialogOpen(false);
-            setSelectedContact(null);
+  const openEditAddress = (address) => {
+    setSelectedAddress(address);
+    setAddressActionError("");
+    setAddressDialogOpen(true);
+  };
 
-            setAddressActionError("");
-            setAddressDialogOpen(false);
-            setSelectedAddress(null);
+  const closeAddressDialog = () => {
+    setAddressDialogOpen(false);
+    setSelectedAddress(null);
+  };
 
-            setIdentifierActionError("");
-            setIdentifierDialogOpen(false);
-            setSelectedIdentifier(null);
-        }
-    }, [open]);
+  const handleDeactivateAddress = async (addressId) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to deactivate this address?"
+    );
 
-    const openAddContact = () => {
-        setSelectedContact(null);
-        setContactActionError("");
-        setContactDialogOpen(true);
-    };
+    if (!confirmed) return;
 
-    const openEditContact = (contact) => {
-        setSelectedContact(contact);
-        setContactActionError("");
-        setContactDialogOpen(true);
-    };
+    try {
+      setAddressActionError("");
 
-    const closeContactDialog = () => {
-        setContactDialogOpen(false);
-        setSelectedContact(null);
-    };
+      await deactivatePatientAddress(patientId, addressId);
+      await loadPatientProfile();
+    } catch (err) {
+      setAddressActionError(
+        getErrorMessage(err, "Unable to deactivate this address.")
+      );
+    }
+  };
 
-    const handleDeactivateContact = async (contactId) => {
-        const confirmed = window.confirm(
-            "Are you sure you want to deactivate this contact?"
-        );
+  // ---------------------------------------------------------------------------
+  // Identifier actions
+  // ---------------------------------------------------------------------------
 
-        if (!confirmed) return;
+  const handleAddIdentifier = () => {
+    setSelectedIdentifier(null);
+    setIdentifierActionError("");
+    setIdentifierDialogOpen(true);
+  };
 
-        try {
-            setContactActionError("");
+  const handleEditIdentifier = (identifier) => {
+    setSelectedIdentifier(identifier);
+    setIdentifierActionError("");
+    setIdentifierDialogOpen(true);
+  };
 
-            await deactivatePatientContact(patientId, contactId);
+  const handleCloseIdentifierDialog = () => {
+    setIdentifierDialogOpen(false);
+    setSelectedIdentifier(null);
+    setIdentifierActionError("");
+  };
 
-            await loadPatientProfile();
-        } catch (err) {
-            setContactActionError(
-                err.response?.data?.message ||
-                err.response?.data?.detail ||
-                "Unable to deactivate this contact."
-            );
-        }
-    };
+  // ---------------------------------------------------------------------------
+  // Active records
+  // ---------------------------------------------------------------------------
 
-    const openAddAddress = () => {
-        setSelectedAddress(null);
-        setAddressActionError("");
-        setAddressDialogOpen(true);
-    };
+  const activeContacts = contacts.filter((item) => item.is_active);
+  const activeAddresses = addresses.filter((item) => item.is_active);
+  const activeIdentifiers = identifiers.filter((item) => item.is_active);
 
-    const openEditAddress = (address) => {
-        setSelectedAddress(address);
-        setAddressActionError("");
-        setAddressDialogOpen(true);
-    };
+  // ---------------------------------------------------------------------------
+  // Render
+  // ---------------------------------------------------------------------------
 
-    const closeAddressDialog = () => {
-        setAddressDialogOpen(false);
-        setSelectedAddress(null);
-    };
+  return (
+    <>
+      <Dialog
+        open={open}
+        onClose={onClose}
+        fullWidth
+        maxWidth="md"
+        scroll="paper"
+        PaperProps={{
+          sx: {
+            borderRadius: { xs: 2, sm: 3 },
+            overflow: "hidden",
+          },
+        }}
+      >
+        <DialogTitle sx={{ px: { xs: 2, sm: 3 }, py: 2 }}>
+          <Stack
+            direction="row"
+            alignItems="center"
+            sx={{ width: "100%" }}
+          >
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography
+                sx={{
+                  fontSize: 19,
+                  fontWeight: 800,
+                  color: "#172b4d",
+                }}
+              >
+                Patient Profile
+              </Typography>
 
-    const handleDeactivateAddress = async (addressId) => {
-        const confirmed = window.confirm(
-            "Are you sure you want to deactivate this address?"
-        );
+              
+            </Box>
 
-        if (!confirmed) return;
-
-        try {
-            setAddressActionError("");
-
-            await deactivatePatientAddress(patientId, addressId);
-
-            await loadPatientProfile();
-        } catch (err) {
-            setAddressActionError(
-                err.response?.data?.message ||
-                err.response?.data?.detail ||
-                "Unable to deactivate this address."
-            );
-        }
-    };
-
-    const handleAddIdentifier = () => {
-        setSelectedIdentifier(null);
-        setIdentifierActionError("");
-        setIdentifierDialogOpen(true);
-    };
-
-    const handleEditIdentifier = (identifier) => {
-        setSelectedIdentifier(identifier);
-        setIdentifierActionError("");
-        setIdentifierDialogOpen(true);
-    };
-
-    const handleCloseIdentifierDialog = () => {
-        setIdentifierDialogOpen(false);
-        setSelectedIdentifier(null);
-        setIdentifierActionError("");
-    };
-
-    const activeContacts = contacts.filter((item) => item.is_active);
-    const activeAddresses = addresses.filter((item) => item.is_active);
-    const activeIdentifiers = identifiers.filter((item) => item.is_active);
-
-    return (
-        <>
-            <Dialog
-                open={open}
-                onClose={onClose}
-                fullWidth
-                maxWidth="md"
-                scroll="paper"
+            <IconButton
+              onClick={onClose}
+              size="small"
+              aria-label="Close patient profile"
+              sx={{ ml: 2, flexShrink: 0 }}
             >
+              <CloseRoundedIcon />
+            </IconButton>
+          </Stack>
+        </DialogTitle>
 
-                <DialogTitle sx={{ pb: 2, px: 3 }}>
-                    <Stack
-                        direction="row"
-                        alignItems="flex-start"
-                        sx={{ width: "100%" }}
+        <Divider />
+
+        <DialogContent
+          sx={{
+            p: { xs: 1.5, sm: 3 },
+            bgcolor: "#fff",
+          }}
+        >
+          {loading ? (
+            <Box
+              py={9}
+              display="flex"
+              flexDirection="column"
+              alignItems="center"
+              gap={2}
+            >
+              <CircularProgress size={30} />
+
+              <Typography color="text.secondary" fontSize={13}>
+                Loading patient profile...
+              </Typography>
+            </Box>
+          ) : error ? (
+            <Stack spacing={2}>
+              <Alert severity="error">{error}</Alert>
+
+              <Box>
+                <Button
+                  variant="outlined"
+                  onClick={() => loadPatientProfile()}
+                >
+                  Retry
+                </Button>
+              </Box>
+            </Stack>
+          ) : patient ? (
+            <Stack spacing={2.5}>
+              {/* Patient identity header */}
+
+              <Paper
+                elevation={0}
+                sx={{
+                  p: { xs: 2, sm: 2.5 },
+                  border: "1px solid #e2e8f0",
+                  borderRadius: 2,
+                  bgcolor: "#f8fafc",
+                }}
+              >
+                <Stack
+                  direction={{ xs: "column", sm: "row" }}
+                  spacing={2}
+                  alignItems={{ xs: "flex-start", sm: "center" }}
+                >
+                  <Avatar
+                    src={patient.photo || undefined}
+                    sx={{
+                      width: 60,
+                      height: 60,
+                      bgcolor: "#dbeafe",
+                      color: "#1d4ed8",
+                    }}
+                  >
+                    <PersonRoundedIcon fontSize="large" />
+                  </Avatar>
+
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography
+                      sx={{
+                        fontSize: 18,
+                        fontWeight: 800,
+                        color: "#172b4d",
+                        overflowWrap: "anywhere",
+                      }}
                     >
-                        <Box sx={{ flex: 1, minWidth: 0 }}>
-                            <Typography fontSize={19} fontWeight={800}>
-                                Patient Profile
-                            </Typography>
+                      {getPatientName(patient)}
+                    </Typography>
 
-                            <Typography variant="caption" color="text.secondary">
-                                Patient #{patientId}
-                            </Typography>
-                        </Box>
+                    {/* <Typography
+                      color="text.secondary"
+                      fontSize={12}
+                      mt={0.5}
+                    >
+                      Patient #
+                      {patient.id ?? patient.patient_id ?? patientId}
+                    </Typography> */}
 
-                        <IconButton
-                            onClick={onClose}
-                            size="small"
-                            sx={{ ml: 2, flexShrink: 0 }}
-                        >
-                            <CloseRoundedIcon />
-                        </IconButton>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      mt={1.25}
+                      flexWrap="wrap"
+                      useFlexGap
+                    >
+                      <Chip
+                        size="small"
+                        label={patient.is_active ? "Active" : "Inactive"}
+                        color={patient.is_active ? "success" : "default"}
+                        variant="outlined"
+                      />
+
+                      {patient.registration_type && (
+                        <Chip
+                          size="small"
+                          label={patient.registration_type}
+                          variant="outlined"
+                        />
+                      )}
                     </Stack>
-                </DialogTitle>
+                  </Box>
+                </Stack>
+              </Paper>
 
+              {/* Navigation tabs */}
 
-                <Divider />
+              <Tabs
+                value={activeTab}
+                onChange={(_, value) => setActiveTab(value)}
+                variant="scrollable"
+                scrollButtons="auto"
+                allowScrollButtonsMobile
+                sx={{
+                  borderBottom: "1px solid #e2e8f0",
+                  "& .MuiTab-root": {
+                    minHeight: 46,
+                    textTransform: "none",
+                    fontSize: 13,
+                    fontWeight: 650,
+                  },
+                  "& .MuiTabs-indicator": {
+                    height: 3,
+                    borderRadius: "3px 3px 0 0",
+                  },
+                }}
+              >
+                <Tab label="Personal" />
+                <Tab label={`Contacts (${activeContacts.length})`} />
+                <Tab label={`Addresses (${activeAddresses.length})`} />
+                <Tab label={`Identifiers (${activeIdentifiers.length})`} />
+              </Tabs>
 
-                <DialogContent sx={{ p: { xs: 2, sm: 3 } }}>
-                    {loading ? (
-                        <Box
-                            py={9}
-                            display="flex"
-                            flexDirection="column"
-                            alignItems="center"
-                            gap={2}
-                        >
-                            <CircularProgress size={30} />
+              {/* ===========================================================
+                  PERSONAL INFORMATION
+                 =========================================================== */}
 
-                            <Typography color="text.secondary" fontSize={13}>
-                                Loading patient profile...
-                            </Typography>
-                        </Box>
-                    ) : error ? (
-                        <Alert severity="error">{error}</Alert>
-                    ) : patient ? (
-                        <Stack spacing={3}>
-                            {/* Patient identity header */}
-                            <Box
-                                sx={{
-                                    p: 2.5,
-                                    borderRadius: 3,
-                                    bgcolor: "action.hover",
-                                }}
-                            >
-                                <Stack
-                                    direction={{
-                                        xs: "column",
-                                        sm: "row",
-                                    }}
-                                    spacing={2}
-                                    alignItems={{
-                                        xs: "flex-start",
-                                        sm: "center",
-                                    }}
-                                >
-                                    <Avatar
-                                        src={patient.photo || undefined}
-                                        sx={{
-                                            width: 68,
-                                            height: 68,
-                                            bgcolor: "primary.light",
-                                            color: "primary.dark",
-                                        }}
-                                    >
-                                        <PersonRoundedIcon fontSize="large" />
-                                    </Avatar>
+              {activeTab === 0 && (
+                <Box
+                  sx={{
+                    p: { xs: 0, sm: 1 },
+                    bgcolor: "#f8fafc",
+                    borderRadius: 2,
+                  }}
+                >
+                  <Box sx={{ mb: 2.5 }}>
+                    <Typography
+                      sx={{
+                        fontSize: 17,
+                        fontWeight: 800,
+                        color: "#172b4d",
+                      }}
+                    >
+                      Personal Information
+                    </Typography>
 
-                                    <Box flex={1}>
-                                        <Typography
-                                            fontWeight={800}
-                                            fontSize={19}
-                                        >
-                                            {patient.full_name}
-                                        </Typography>
+                    <Typography
+                      sx={{
+                        mt: 0.5,
+                        fontSize: 12,
+                        color: "#64748b",
+                      }}
+                    >
+                      Patient demographics, health details, and record
+                      information.
+                    </Typography>
+                  </Box>
 
-                                        <Typography
-                                            color="text.secondary"
-                                            fontSize={12}
-                                            mt={0.4}
-                                        >
-                                            Patient #{patient.id}
-                                        </Typography>
+                  <Stack spacing={2}>
+                    <FormSection
+                      title="Basic Details"
+                      subtitle="Personal and demographic information"
+                    >
+                      <FormField
+                        label="First Name"
+                        value={patient.first_name}
+                      />
 
-                                        <Stack
-                                            direction="row"
-                                            spacing={1}
-                                            mt={1}
-                                            flexWrap="wrap"
-                                        >
-                                            <Chip
-                                                size="small"
-                                                label={
-                                                    patient.is_active
-                                                        ? "Active"
-                                                        : "Inactive"
-                                                }
-                                                color={
-                                                    patient.is_active
-                                                        ? "success"
-                                                        : "default"
-                                                }
-                                            />
+                      <FormField
+                        label="Middle Name"
+                        value={patient.middle_name}
+                      />
 
-                                            <Chip
-                                                size="small"
-                                                label={patient.registration_type}
-                                                variant="outlined"
-                                            />
-                                        </Stack>
-                                    </Box>
-                                </Stack>
-                            </Box>
+                      <FormField
+                        label="Last Name"
+                        value={patient.last_name}
+                      />
 
-                            {/* Tabs */}
-                            <Tabs
-                                value={activeTab}
-                                onChange={(_, value) => setActiveTab(value)}
-                                variant="scrollable"
-                                scrollButtons="auto"
-                            >
-                                <Tab label="Personal" />
-                                <Tab
-                                    label={`Contacts (${activeContacts.length})`}
-                                />
-                                <Tab
-                                    label={`Addresses (${activeAddresses.length})`}
-                                />
-                                <Tab
-                                    label={`Identifiers (${activeIdentifiers.length})`}
-                                />
-                            </Tabs>
+                      <FormField
+                        label="Date of Birth"
+                        value={safeFormatDate(patient.date_of_birth)}
+                      />
 
-                            {/* Personal information */}
-                            {activeTab === 0 && (
-                                <Box>
-                                    <SectionHeader
-                                        icon={PersonRoundedIcon}
-                                        title="Personal Information"
-                                    />
+                      <FormField
+                        label="Age"
+                        value={patient.age}
+                      />
 
-                                    <Box
-                                        display="grid"
-                                        gridTemplateColumns={{
-                                            xs: "repeat(2, minmax(0, 1fr))",
-                                            sm: "repeat(3, minmax(0, 1fr))",
-                                        }}
-                                        gap={2.5}
-                                    >
-                                        <Detail
-                                            label="First Name"
-                                            value={patient.first_name}
-                                        />
-                                        <Detail
-                                            label="Middle Name"
-                                            value={patient.middle_name}
-                                        />
-                                        <Detail
-                                            label="Last Name"
-                                            value={patient.last_name}
-                                        />
-                                        <Detail
-                                            label="Date of Birth"
-                                            value={formatDate(patient.date_of_birth)}
-                                        />
-                                        <Detail
-                                            label="Age"
-                                            value={
-                                                patient.age != null
-                                                    ? `${patient.age} years`
-                                                    : "—"
-                                            }
-                                        />
-                                        <Detail
-                                            label="Gender"
-                                            value={patient.gender}
-                                        />
-                                        <Detail
-                                            label="Blood Group"
-                                            value={patient.blood_group}
-                                        />
-                                        <Detail
-                                            label="Marital Status"
-                                            value={patient.marital_status}
-                                        />
-                                        <Detail
-                                            label="Registration Type"
-                                            value={patient.registration_type}
-                                        />
-                                        <Detail
-                                            label="Created At"
-                                            value={formatDate(patient.created_at)}
-                                        />
-                                        <Detail
-                                            label="Last Updated"
-                                            value={formatDate(patient.updated_at)}
-                                        />
-                                    </Box>
-                                </Box>
-                            )}
+                      <FormField
+                        label="Gender"
+                        value={patient.gender}
+                      />
+                    </FormSection>
 
-                            {/* Contacts */}
-                            {activeTab === 1 && (
-                                <Stack spacing={5}>
-                                    <Stack
-                                        direction="row"
-                                        alignItems="center"
-                                        justifyContent="space-between"
-                                    >
-                                        <Typography
-                                            variant="h6"
-                                            fontWeight={600}
-                                        >
-                                            Contact Information
-                                        </Typography>
+                    <FormSection
+                      title="Health & Registration Details"
+                      subtitle="Health-related and registration information"
+                    >
+                      <FormField
+                        label="Blood Group"
+                        value={patient.blood_group}
+                      />
 
-                                        <Button
-                                            variant="contained"
-                                            size="small"
-                                            startIcon={<AddRoundedIcon />}
-                                            onClick={openAddContact}
-                                        >
-                                            Add Contact
-                                        </Button>
-                                    </Stack>
+                      <FormField
+                        label="Marital Status"
+                        value={patient.marital_status}
+                      />
 
-                                    {contactActionError && (
-                                        <Alert severity="error">
-                                            {contactActionError}
-                                        </Alert>
-                                    )}
+                      <FormField
+                        label="Registration Type"
+                        value={patient.registration_type}
+                      />
 
-                                    {activeContacts.length === 0 ? (
-                                        <Alert severity="info">
-                                            No active contacts have been added
-                                            for this patient.
-                                        </Alert>
-                                    ) : (
-                                        activeContacts.map((contact) => (
-                                            <Paper
-                                                key={contact.id}
-                                                variant="outlined"
-                                                sx={{
-                                                    p: 2,
-                                                    borderRadius: 2,
-                                                }}
-                                            >
-                                                <Stack
-                                                    direction="row"
-                                                    justifyContent="space-between"
-                                                    alignItems="center"
-                                                    spacing={1}
-                                                >
-                                                    <Box sx={{ minWidth: 0 }}>
-                                                        <Typography fontWeight={600}>
-                                                            {contact.contact_value}
-                                                        </Typography>
+                      <FormField
+                        label="Account Status"
+                        value={patient.is_active ? "Active" : "Inactive"}
+                      />
+                    </FormSection>
 
-                                                        <Typography
-                                                            variant="body2"
-                                                            color="text.secondary"
-                                                        >
-                                                            {(contact.contact_type || "")
-                                                                .replaceAll("_", " ")}
-                                                        </Typography>
+                    
+                  </Stack>
+                </Box>
+              )}
 
-                                                        {contact.contact_name && (
-                                                            <Typography variant="body2">
-                                                                {contact.contact_name}
-                                                                {contact.relationship
-                                                                    ? ` • ${contact.relationship}`
-                                                                    : ""}
-                                                            </Typography>
-                                                        )}
+              {/* ===========================================================
+                  CONTACTS
+                 =========================================================== */}
 
-                                                        <Chip
-                                                            size="small"
-                                                            label={
-                                                                contact.is_verified
-                                                                    ? "Verified"
-                                                                    : "Not Verified"
-                                                            }
-                                                            color={
-                                                                contact.is_verified
-                                                                    ? "success"
-                                                                    : "default"
-                                                            }
-                                                            sx={{ mt: 1 }}
-                                                        />
-                                                    </Box>
+              {activeTab === 1 && (
+                <Stack spacing={2}>
+                  <Stack
+                    direction="row"
+                    alignItems="center"
+                    justifyContent="space-between"
+                    spacing={1}
+                  >
+                    <Typography fontSize={16} fontWeight={750}>
+                      Contact Information
+                    </Typography>
 
-                                                    <Stack
-                                                        direction="row"
-                                                        spacing={0.5}
-                                                    >
-                                                        <Tooltip title="Edit contact">
-                                                            <IconButton
-                                                                color="primary"
-                                                                onClick={() =>
-                                                                    openEditContact(contact)
-                                                                }
-                                                            >
-                                                                <EditRoundedIcon />
-                                                            </IconButton>
-                                                        </Tooltip>
+                    <Button
+                      variant="contained"
+                      size="small"
+                      startIcon={<AddRoundedIcon />}
+                      onClick={openAddContact}
+                    >
+                      Add Contact
+                    </Button>
+                  </Stack>
 
-                                                        <Tooltip title="Deactivate contact">
-                                                            <IconButton
-                                                                color="error"
-                                                                onClick={() =>
-                                                                    handleDeactivateContact(
-                                                                        contact.id
-                                                                    )
-                                                                }
-                                                            >
-                                                                <DeleteOutlineRoundedIcon />
-                                                            </IconButton>
-                                                        </Tooltip>
-                                                    </Stack>
-                                                </Stack>
-                                            </Paper>
-                                        ))
-                                    )}
-                                </Stack>
-                            )}
+                  {contactActionError && (
+                    <Alert severity="error">{contactActionError}</Alert>
+                  )}
 
+                  {activeContacts.length === 0 ? (
+                    <Alert severity="info">
+                      No active contacts have been added for this patient.
+                    </Alert>
+                  ) : (
+                   
+activeContacts.map((contact) => (
+  <Paper
+    key={contact.id}
+    variant="outlined"
+    sx={{
+      px: { xs: 1.5, sm: 2.5 },
+      py: 2,
+      borderRadius: 2,
+      borderColor: "#dbe3ed",
+      boxShadow: "none",
+      bgcolor: "#fff",
+    }}
+  >
+    <Stack
+      direction="row"
+      alignItems="center"
+      spacing={2}
+    >
+      {/* Contact icon */}
+      <Box
+        sx={{
+          width: 40,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+          color: "#475569",
+        }}
+      >
+        <ContactPhoneRoundedIcon sx={{ fontSize: 20 }} />
+      </Box>
 
-                            {/* Addresses */}
-                            {activeTab === 2 && (
-                                <Stack spacing={2}>
-                                    <Stack
-                                        direction="row"
-                                        alignItems="center"
-                                        justifyContent="space-between"
-                                    >
-                                        <Typography variant="h6" fontWeight={600}>
-                                            Address Information
-                                        </Typography>
+      {/* Contact information */}
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography
+          sx={{
+            fontSize: 14,
+            fontWeight: 700,
+            color: "#172b4d",
+          }}
+        >
+          {{
+            PRIMARY_MOBILE: "Primary Mobile",
+            ALTERNATE_MOBILE: "Alternate Mobile",
+            GUARDIAN: "Guardian",
+          }[contact.contact_type] || contact.contact_type?.replaceAll("_", " ") || "Contact"}
+        </Typography>
 
-                                        <Button
-                                            variant="contained"
-                                            size="small"
-                                            startIcon={<AddRoundedIcon />}
-                                            onClick={openAddAddress}
-                                        >
-                                            Add Address
-                                        </Button>
-                                    </Stack>
+        <Typography
+          sx={{
+            fontSize: 13,
+            color: "#334155",
+            mt: 0.5,
+            overflowWrap: "anywhere",
+          }}
+        >
+          {contact.contact_value || "—"}
+        </Typography>
 
-                                    {addressActionError && (
-                                        <Alert severity="error">
-                                            {addressActionError}
-                                        </Alert>
-                                    )}
+        <Typography
+          sx={{
+            fontSize: 12,
+            color: "#64748b",
+            mt: 0.25,
+          }}
+        >
+          Contact person · {contact.relationship || contact.contact_name || "—"}
+        </Typography>
+      </Box>
 
-                                    {activeAddresses.length === 0 ? (
-                                        <Alert severity="info">
-                                            No active addresses have been added for this patient.
-                                        </Alert>
-                                    ) : (
-                                        activeAddresses.map((address) => (
-                                            <Paper
-                                                key={address.id}
-                                                variant="outlined"
-                                                sx={{ p: 2, borderRadius: 2 }}
-                                            >
-                                                <Stack
-                                                    direction="row"
-                                                    justifyContent="space-between"
-                                                    alignItems="flex-start"
-                                                    spacing={1}
-                                                >
-                                                    <Box sx={{ minWidth: 0 }}>
-                                                        <Typography
-                                                            fontWeight={700}
-                                                            fontSize={13}
-                                                            mb={1}
-                                                        >
-                                                            {address.address_type}
-                                                        </Typography>
+      {/* Edit and Delete on the right */}
+      <Stack
+        direction="row"
+        alignItems="center"
+        spacing={{ xs: 0, sm: 1 }}
+        sx={{ flexShrink: 0 }}
+      >
+        <Button
+          size="small"
+          startIcon={<EditRoundedIcon />}
+          onClick={() => openEditContact(contact)}
+          sx={{
+            minWidth: 0,
+            px: { xs: 0.5, sm: 1 },
+            color: "#64748b",
+            fontSize: 13,
+            fontWeight: 600,
+            textTransform: "none",
+            "& .MuiButton-startIcon": {
+              mr: 0.5,
+            },
+          }}
+        >
+          Edit
+        </Button>
 
-                                                        <Typography fontSize={13} fontWeight={600}>
-                                                            {address.address_line1}
-                                                        </Typography>
+        <Button
+          size="small"
+          startIcon={<DeleteOutlineRoundedIcon />}
+          onClick={() => handleDeactivateContact(contact.id)}
+          sx={{
+            minWidth: 0,
+            px: { xs: 0.5, sm: 1 },
+            color: "#ef4444",
+            fontSize: 13,
+            fontWeight: 600,
+            textTransform: "none",
+            "& .MuiButton-startIcon": {
+              mr: 0.5,
+            },
+          }}
+        >
+          Delete
+        </Button>
+      </Stack>
+    </Stack>
+  </Paper>
+))
 
-                                                        {address.address_line2 && (
-                                                            <Typography fontSize={13}>
-                                                                {address.address_line2}
-                                                            </Typography>
-                                                        )}
+                  )}
+                </Stack>
+              )}
 
-                                                        <Typography
-                                                            fontSize={13}
-                                                            color="text.secondary"
-                                                            mt={0.5}
-                                                        >
-                                                            {[
-                                                                address.city,
-                                                                address.district,
-                                                                address.state,
-                                                                address.postal_code,
-                                                                address.country,
-                                                            ]
-                                                                .filter(Boolean)
-                                                                .join(", ") || "—"}
-                                                        </Typography>
-                                                    </Box>
+              {/* ===========================================================
+                  ADDRESSES
+                 =========================================================== */}
 
-                                                    <Stack direction="row" spacing={0.5}>
-                                                        <Tooltip title="Edit address">
-                                                            <IconButton
-                                                                color="primary"
-                                                                onClick={() => openEditAddress(address)}
-                                                            >
-                                                                <EditRoundedIcon />
-                                                            </IconButton>
-                                                        </Tooltip>
+              {activeTab === 2 && (
+                <Stack spacing={2}>
+                  <Stack
+                    direction="row"
+                    alignItems="center"
+                    justifyContent="space-between"
+                    spacing={1}
+                  >
+                    <Typography fontSize={16} fontWeight={750}>
+                      Address Information
+                    </Typography>
 
-                                                        <Tooltip title="Deactivate address">
-                                                            <IconButton
-                                                                color="error"
-                                                                onClick={() =>
-                                                                    handleDeactivateAddress(address.id)
-                                                                }
-                                                            >
-                                                                <DeleteOutlineRoundedIcon />
-                                                            </IconButton>
-                                                        </Tooltip>
-                                                    </Stack>
-                                                </Stack>
-                                            </Paper>
-                                        ))
-                                    )}
-                                </Stack>
-                            )}
+                    <Button
+                      variant="contained"
+                      size="small"
+                      startIcon={<AddRoundedIcon />}
+                      onClick={openAddAddress}
+                    >
+                      Add Address
+                    </Button>
+                  </Stack>
 
-                            {/* Identifiers */}
-                            {activeTab === 3 && (
-                                <Stack spacing={2}>
-                                    <Stack
-                                        direction="row"
-                                        alignItems="center"
-                                        justifyContent="space-between"
-                                    >
-                                        <Typography fontWeight={700} fontSize={16}>
-                                            Patient Identifiers
-                                        </Typography>
+                  {addressActionError && (
+                    <Alert severity="error">{addressActionError}</Alert>
+                  )}
 
-                                        <Button
-                                            variant="contained"
-                                            size="small"
-                                            startIcon={<AddRoundedIcon />}
-                                            onClick={handleAddIdentifier}
-                                        >
-                                            Add Identifier
-                                        </Button>
-                                    </Stack>
+                  {activeAddresses.length === 0 ? (
+                    <Alert severity="info">
+                      No active addresses have been added for this patient.
+                    </Alert>
+                  ) : (
+                    
+activeAddresses.map((address) => (
+  <Paper
+    key={address.id}
+    variant="outlined"
+    sx={{
+      px: { xs: 1.5, sm: 2.5 },
+      py: 2,
+      borderRadius: 2,
+      borderColor: "#dbe3ed",
+      boxShadow: "none",
+      bgcolor: "#fff",
+    }}
+  >
+    <Stack
+      direction="row"
+      alignItems="center"
+      spacing={2}
+    >
+      {/* Address icon */}
+      <Box
+        sx={{
+          width: 40,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+          color: "#475569",
+        }}
+      >
+        <PersonOutlineRoundedIcon sx={{ fontSize: 21 }} />
+      </Box>
 
-                                    {activeIdentifiers.length === 0 ? (
-                                        <EmptyState message="No identifiers have been added for this patient." />
-                                    ) : (
-                                        activeIdentifiers.map((identifier) => {
-                                            const identifierLabel = {
-                                                UHID: "UHID",
-                                                AADHAAR: "Aadhaar",
-                                                PAN: "PAN",
-                                                VOTER_ID: "Voter ID",
-                                                PASSPORT: "Passport",
-                                            }[identifier.identifier_subtype] ||
-                                                identifier.identifier_subtype ||
-                                                identifier.identifier_type;
-                                            const isUHID = identifier.identifier_type === "UHID";
-                                            return (
-                                                <Paper
-                                                    key={identifier.id}
-                                                    variant="outlined"
-                                                    sx={{
-                                                        p: 2,
-                                                        borderRadius: 2,
-                                                    }}
-                                                >
-                                                    <Stack
-                                                        direction="row"
-                                                        alignItems="center"
-                                                        justifyContent="space-between"
-                                                        spacing={2}
-                                                    >
-                                                        <Box sx={{ minWidth: 0 }}>
-                                                            <Typography
-                                                                fontWeight={700}
-                                                                fontSize={14}
-                                                            >
-                                                                {identifierLabel}
-                                                            </Typography>
+      {/* Address details */}
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography
+          sx={{
+            fontSize: 14,
+            fontWeight: 700,
+            color: "#172b4d",
+          }}
+        >
+          {address.address_type || "Address"}
+        </Typography>
 
-                                                            <Typography
-                                                                color="text.secondary"
-                                                                fontSize={13}
-                                                                sx={{
-                                                                    mt: 0.5,
-                                                                    overflowWrap: "anywhere",
-                                                                }}
-                                                            >
-                                                                {identifier.identifier_value}
-                                                            </Typography>
-                                                        </Box>
+        <Typography
+          sx={{
+            fontSize: 13,
+            color: "#334155",
+            mt: 0.5,
+            overflowWrap: "anywhere",
+          }}
+        >
+          {[
+            address.address_line1,
+            address.address_line2,
+          ]
+            .filter(Boolean)
+            .join(", ") || "—"}
+        </Typography>
 
-                                                        {!isUHID && (
-                                                            <Tooltip title="Edit identifier">
-                                                                <IconButton
-                                                                    size="small"
-                                                                    onClick={() => handleEditIdentifier(identifier)}
-                                                                >
-                                                                    <EditRoundedIcon fontSize="small" />
-                                                                </IconButton>
-                                                            </Tooltip>
-                                                        )}
-                                                    </Stack>
-                                                </Paper>
-                                            );
-                                        })
-                                    )}
-                                </Stack>
-                            )}
-                        </Stack>
-                    ) : null}
-                </DialogContent>
-            </Dialog>
+        <Typography
+          sx={{
+            fontSize: 12,
+            color: "#64748b",
+            mt: 0.25,
+            overflowWrap: "anywhere",
+          }}
+        >
+          {[
+            address.city,
+            address.district,
+            address.state,
+            address.postal_code,
+            address.country,
+          ]
+            .filter(Boolean)
+            .join(", ") || "No additional details"}
+        </Typography>
+      </Box>
 
-            {/* Contact add/edit dialog */}
-            <PatientContactDialog
-                open={contactDialogOpen}
-                patientId={patientId}
-                contact={selectedContact}
-                onClose={closeContactDialog}
-                onSuccess={loadPatientProfile}
-            />
+      {/* Actions on the right */}
+      <Stack
+        direction="row"
+        alignItems="center"
+        spacing={{ xs: 0, sm: 1 }}
+        sx={{ flexShrink: 0 }}
+      >
+        <Button
+          size="small"
+          startIcon={<EditRoundedIcon />}
+          onClick={() => openEditAddress(address)}
+          sx={{
+            minWidth: 0,
+            px: { xs: 0.5, sm: 1 },
+            color: "#64748b",
+            fontSize: 13,
+            fontWeight: 600,
+            textTransform: "none",
+            "& .MuiButton-startIcon": {
+              mr: 0.5,
+            },
+          }}
+        >
+          Edit
+        </Button>
 
-            <PatientAddressDialog
-                open={addressDialogOpen}
-                patientId={patientId}
-                address={selectedAddress}
-                onClose={closeAddressDialog}
-                onSuccess={loadPatientProfile}
-            />
+        <Button
+          size="small"
+          startIcon={<DeleteOutlineRoundedIcon />}
+          onClick={() => handleDeactivateAddress(address.id)}
+          sx={{
+            minWidth: 0,
+            px: { xs: 0.5, sm: 1 },
+            color: "#ef4444",
+            fontSize: 13,
+            fontWeight: 600,
+            textTransform: "none",
+            "& .MuiButton-startIcon": {
+              mr: 0.5,
+            },
+          }}
+        >
+          Delete
+        </Button>
+      </Stack>
+    </Stack>
+  </Paper>
+))
 
-            <PatientIdentifierDialog
-                open={identifierDialogOpen}
-                patientId={patientId}
-                identifier={selectedIdentifier}
-                onClose={handleCloseIdentifierDialog}
-                onSuccess={loadPatientProfile}
-            />
-        </>
-    );
+                  )}
+                </Stack>
+              )}
+
+              {/* ===========================================================
+                  IDENTIFIERS
+                 =========================================================== */}
+
+              {activeTab === 3 && (
+                <Stack spacing={2}>
+                  <Stack
+                    direction="row"
+                    alignItems="center"
+                    justifyContent="space-between"
+                    spacing={1}
+                  >
+                    <Typography fontWeight={750} fontSize={16}>
+                      Patient Identifiers
+                    </Typography>
+
+                    <Button
+                      variant="contained"
+                      size="small"
+                      startIcon={<AddRoundedIcon />}
+                      onClick={handleAddIdentifier}
+                    >
+                      Add Identifier
+                    </Button>
+                  </Stack>
+
+                  {identifierActionError && (
+                    <Alert severity="error">
+                      {identifierActionError}
+                    </Alert>
+                  )}
+
+                  {activeIdentifiers.length === 0 ? (
+                    <EmptyState message="No identifiers have been added for this patient." />
+                  ) : (
+                    
+activeIdentifiers.map((identifier) => {
+  const identifierLabel = {
+    UHID: "UHID",
+    AADHAAR: "Aadhaar",
+    PAN: "PAN",
+    VOTER_ID: "Voter ID",
+    PASSPORT: "Passport",
+  }[identifier.identifier_subtype] ||
+    identifier.identifier_subtype ||
+    identifier.identifier_type ||
+    "Identifier";
+
+  const isUHID = identifier.identifier_type === "UHID";
+
+  return (
+    <Paper
+      key={identifier.id}
+      variant="outlined"
+      sx={{
+        px: { xs: 1.5, sm: 2.5 },
+        py: 2,
+        borderRadius: 2,
+        borderColor: "#dbe3ed",
+        boxShadow: "none",
+        bgcolor: "#fff",
+      }}
+    >
+      <Stack
+        direction="row"
+        alignItems="center"
+        spacing={2}
+      >
+        {/* Identifier icon */}
+        <Box
+          sx={{
+            width: 40,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+            color: "#475569",
+          }}
+        >
+          <PersonOutlineRoundedIcon sx={{ fontSize: 21 }} />
+        </Box>
+
+        {/* Identifier details */}
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography
+            sx={{
+              fontSize: 14,
+              fontWeight: 700,
+              color: "#172b4d",
+            }}
+          >
+            {identifierLabel}
+          </Typography>
+
+          <Typography
+            sx={{
+              fontSize: 13,
+              color: "#334155",
+              mt: 0.5,
+              overflowWrap: "anywhere",
+            }}
+          >
+            {identifier.identifier_value || "—"}
+          </Typography>
+
+          <Typography
+            sx={{
+              fontSize: 12,
+              color: "#64748b",
+              mt: 0.25,
+            }}
+          >
+            Identifier type · {identifier.identifier_type || "—"}
+          </Typography>
+        </Box>
+
+        {/* Edit button on the right */}
+        {!isUHID && (
+          <Button
+            size="small"
+            startIcon={<EditRoundedIcon />}
+            onClick={() => handleEditIdentifier(identifier)}
+            sx={{
+              flexShrink: 0,
+              minWidth: 0,
+              px: { xs: 0.5, sm: 1 },
+              color: "#64748b",
+              fontSize: 13,
+              fontWeight: 600,
+              textTransform: "none",
+              "& .MuiButton-startIcon": {
+                mr: 0.5,
+              },
+            }}
+          >
+            Edit
+          </Button>
+        )}
+      </Stack>
+    </Paper>
+  );
+})
+
+                  )}
+                </Stack>
+              )}
+            </Stack>
+          ) : (
+            <Alert severity="info">No patient information available.</Alert>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Contact add/edit dialog */}
+
+      <PatientContactDialog
+        open={contactDialogOpen}
+        patientId={patientId}
+        contact={selectedContact}
+        onClose={closeContactDialog}
+        onSuccess={loadPatientProfile}
+      />
+
+      {/* Address add/edit dialog */}
+
+      <PatientAddressDialog
+        open={addressDialogOpen}
+        patientId={patientId}
+        address={selectedAddress}
+        onClose={closeAddressDialog}
+        onSuccess={loadPatientProfile}
+      />
+
+      {/* Identifier add/edit dialog */}
+
+      <PatientIdentifierDialog
+        open={identifierDialogOpen}
+        patientId={patientId}
+        identifier={selectedIdentifier}
+        onClose={handleCloseIdentifierDialog}
+        onSuccess={loadPatientProfile}
+      />
+    </>
+  );
 }
 
 export default PatientViewDialog;
