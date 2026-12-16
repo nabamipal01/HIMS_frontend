@@ -1,4 +1,6 @@
+
 import { useEffect, useState } from "react";
+
 import {
     Alert,
     Button,
@@ -81,7 +83,6 @@ export default function DoctorDepartmentDialog({
 
     const [departmentId, setDepartmentId] = useState("");
     const [isPrimary, setIsPrimary] = useState(false);
-    const [isActive, setIsActive] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
@@ -89,14 +90,13 @@ export default function DoctorDepartmentDialog({
         if (!open) return;
 
         setDepartmentId(assignment?.department ?? "");
+
         setIsPrimary(
             assignment
                 ? Boolean(assignment.is_primary)
                 : !hasPrimaryDepartment
         );
-        setIsActive(
-            assignment ? Boolean(assignment.is_active) : true
-        );
+
         setError("");
     }, [open, assignment, hasPrimaryDepartment]);
 
@@ -115,18 +115,13 @@ export default function DoctorDepartmentDialog({
             if (isEditing) {
                 await updateDoctorDepartment(assignment.id, {
                     is_primary: isPrimary,
-                    is_active: isActive,
                 });
             } else {
                 const payload = {
                     doctor: Number(doctorId),
                     department: Number(departmentId),
                     is_primary: isPrimary,
-                    is_active: isActive,
                 };
-
-                console.log("Doctor ID received:", doctorId);
-                console.log("Assignment payload:", payload);
 
                 await assignDoctorDepartment(payload);
             }
@@ -148,7 +143,9 @@ export default function DoctorDepartmentDialog({
             maxWidth="sm"
         >
             <DialogTitle>
-                {isEditing ? "Edit Department Assignment" : "Assign Department"}
+                {isEditing
+                    ? "Edit Department Assignment"
+                    : "Assign Department"}
             </DialogTitle>
 
             <form onSubmit={handleSubmit}>
@@ -208,19 +205,7 @@ export default function DoctorDepartmentDialog({
                             label="Primary Department"
                         />
 
-                        <FormControlLabel
-                            control={
-                                <Switch
-                                    checked={isActive}
-                                    onChange={(event) =>
-                                        setIsActive(event.target.checked)
-                                    }
-                                />
-                            }
-                            label="Active Assignment"
-                        />
-
-                        {isPrimary && hasPrimaryDepartment && !isEditing && (
+                        {!isEditing && isPrimary && hasPrimaryDepartment && (
                             <Alert severity="info">
                                 Another primary department is already assigned.
                                 The backend must handle the primary-department
@@ -242,7 +227,10 @@ export default function DoctorDepartmentDialog({
                     <Button
                         type="submit"
                         variant="contained"
-                        disabled={saving || (!isEditing && departments.length === 0)}
+                        disabled={
+                            saving ||
+                            (!isEditing && departments.length === 0)
+                        }
                     >
                         {saving
                             ? "Saving..."

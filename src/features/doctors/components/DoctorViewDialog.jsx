@@ -19,6 +19,7 @@ import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import BadgeRoundedIcon from "@mui/icons-material/BadgeRounded";
 
 import DoctorDepartmentSection from "./DoctorDepartmentSection";
+import { formatDate } from "../../../services/utils/formatters";
 
 function Detail({ label, value }) {
     return (
@@ -157,46 +158,44 @@ export default function DoctorViewDialog({ open, doctor, onClose }) {
                     py: 3,
                 }}
             >
-                
-<Stack
-  direction="row"
-  alignItems="flex-start"
-  sx={{ width: "100%" }}
->
-  <Box sx={{ flex: 1, minWidth: 0 }}>
-    <Typography
-      fontSize={11}
-      fontWeight={700}
-      letterSpacing="1px"
-      color="#a7f3d0"
-      textTransform="uppercase"
-    >
-      Medical Staff
-    </Typography>
 
-    <Typography fontSize={20} fontWeight={750} mt={0.5}>
-      Doctor Profile
-    </Typography>
+                <Stack
+                    direction="row"
+                    alignItems="flex-start"
+                    sx={{ width: "100%" }}
+                >
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography
+                            fontSize={11}
+                            fontWeight={700}
+                            letterSpacing="1px"
+                            color="#a7f3d0"
+                            textTransform="uppercase"
+                        >
+                            Medical Staff
+                        </Typography>
 
-    <Typography fontSize={12} color="#cbd5e1" mt={0.5}>
-      Professional and personal information
-    </Typography>
-  </Box>
+                        <Typography fontSize={20} fontWeight={750} mt={0.5}>
+                            Doctor Profile
+                        </Typography>
 
-  <IconButton
-    onClick={onClose}
-    size="small"
-    sx={{
-      ml: 2,
-      flexShrink: 0,
-      color: "#ffffff",
-     
-      
-    }}
-  >
-    <CloseRoundedIcon fontSize="small" />
-  </IconButton>
-</Stack>
+                        <Typography fontSize={12} color="#cbd5e1" mt={0.5}>
+                            Professional and personal information
+                        </Typography>
+                    </Box>
+
+                    <IconButton
+                        onClick={onClose}
+                        size="small"
+                        sx={{
+                            ml: 2,
+                            flexShrink: 0,
+                            color: "#ffffff",
+                        }}
+                    >
+                        <CloseRoundedIcon fontSize="small" />
+                    </IconButton>
+                </Stack>
 
 
                 <Stack

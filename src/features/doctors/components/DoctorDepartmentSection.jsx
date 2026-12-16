@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+
+import { useCallback, useEffect, useState } from "react";
 
 import {
     Alert,
@@ -21,7 +22,6 @@ import StarRoundedIcon from "@mui/icons-material/StarRounded";
 
 import {
     getDoctorDepartments,
-    updateDoctorDepartment,
     removeDoctorDepartment,
 } from "../api/doctorDepartmentsApi";
 
@@ -29,12 +29,10 @@ import { getDepartments } from "../../department/api/departmentsApi";
 import DoctorDepartmentDialog from "./DoctorDepartmentDialog";
 
 function extractList(response) {
-    // Doctor-departments currently returns a raw array.
     if (Array.isArray(response?.data)) {
         return response.data;
     }
 
-    // Departments returns { success: true, data: [...] }.
     const data = response?.data?.data;
 
     if (Array.isArray(data)) return data;
@@ -94,12 +92,16 @@ export default function DoctorDepartmentSection({ doctorId }) {
         loadData();
     }, [loadData]);
 
-    const hasPrimaryDepartment = useMemo(
-        () =>
-            assignments.some(
-                (item) => item.is_active && item.is_primary
-            ),
-        [assignments]
+    const availableDepartments = departments.filter(
+        (department) =>
+            !assignments.some(
+                (assignment) =>
+                    Number(assignment.department) === Number(department.id)
+            )
+    );
+
+    const hasPrimaryDepartment = assignments.some(
+        (item) => item.is_primary
     );
 
     const openAddDialog = () => {
@@ -117,26 +119,6 @@ export default function DoctorDepartmentSection({ doctorId }) {
     const closeDialog = () => {
         setDialogOpen(false);
         setSelectedAssignment(null);
-    };
-
-    const handleToggleActive = async (assignment) => {
-        const nextStatus = !assignment.is_active;
-
-        try {
-            setActionError("");
-
-            await updateDoctorDepartment(assignment.id, {
-                is_active: nextStatus,
-            });
-
-            await loadData();
-        } catch (err) {
-            setActionError(
-                err.response?.data?.message ||
-                err.response?.data?.detail ||
-                "Unable to update assignment status."
-            );
-        }
     };
 
     const handleRemove = async (assignment) => {
@@ -206,23 +188,15 @@ export default function DoctorDepartmentSection({ doctorId }) {
             </Stack>
 
             {error && (
-                <Alert severity="error">
-                    {error}
-                </Alert>
+                <Alert severity="error">{error}</Alert>
             )}
 
             {actionError && (
-                <Alert severity="error">
-                    {actionError}
-                </Alert>
+                <Alert severity="error">{actionError}</Alert>
             )}
 
             {loading ? (
-                <Box
-                    py={5}
-                    display="flex"
-                    justifyContent="center"
-                >
+                <Box py={5} display="flex" justifyContent="center">
                     <CircularProgress size={28} />
                 </Box>
             ) : assignments.length === 0 ? (
@@ -265,7 +239,6 @@ export default function DoctorDepartmentSection({ doctorId }) {
                             sx={{
                                 p: 2,
                                 borderRadius: 2,
-                                opacity: assignment.is_active ? 1 : 0.65,
                             }}
                         >
                             <Stack
@@ -288,28 +261,12 @@ export default function DoctorDepartmentSection({ doctorId }) {
                                             {assignment.department_name}
                                         </Typography>
 
-                                        {assignment.is_primary && (
-                                            <Chip
-                                                size="small"
-                                                icon={<StarRoundedIcon />}
-                                                label="Primary"
-                                                color="primary"
-                                                variant="outlined"
-                                            />
-                                        )}
-
                                         <Chip
                                             size="small"
-                                            label={
-                                                assignment.is_active
-                                                    ? "Active"
-                                                    : "Inactive"
-                                            }
-                                            color={
-                                                assignment.is_active
-                                                    ? "success"
-                                                    : "default"
-                                            }
+                                            icon={assignment.is_primary ? <StarRoundedIcon /> : undefined}
+                                            label={assignment.is_primary ? "Primary" : "Not Primary"}
+                                            color={assignment.is_primary ? "primary" : "default"}
+                                            variant="outlined"
                                         />
                                     </Stack>
 
@@ -354,30 +311,6 @@ export default function DoctorDepartmentSection({ doctorId }) {
                                         </IconButton>
                                     </Tooltip>
 
-                                    <Tooltip
-                                        title={
-                                            assignment.is_active
-                                                ? "Deactivate assignment"
-                                                : "Activate assignment"
-                                        }
-                                    >
-                                        <Button
-                                            size="small"
-                                            color={
-                                                assignment.is_active
-                                                    ? "warning"
-                                                    : "success"
-                                            }
-                                            onClick={() =>
-                                                handleToggleActive(assignment)
-                                            }
-                                        >
-                                            {assignment.is_active
-                                                ? "Deactivate"
-                                                : "Activate"}
-                                        </Button>
-                                    </Tooltip>
-
                                     <Tooltip title="Remove assignment">
                                         <IconButton
                                             size="small"
@@ -399,7 +332,7 @@ export default function DoctorDepartmentSection({ doctorId }) {
             <DoctorDepartmentDialog
                 open={dialogOpen}
                 doctorId={doctorId}
-                departments={departments}
+                departments={availableDepartments}
                 assignment={selectedAssignment}
                 hasPrimaryDepartment={hasPrimaryDepartment}
                 onClose={closeDialog}
