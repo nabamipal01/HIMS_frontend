@@ -69,6 +69,28 @@ const menuItems = [
     title: "Patients",
     path: "/patients",
     icon: <MedicalServicesRoundedIcon />,
+  },
+  {
+    title: "Pharmacy Directory",
+    icon: <ReceiptLongRoundedIcon />,
+    children: [
+      {
+        title: "Suppliers",
+        path: "/pharmacy-directory/suppliers",
+      },
+      {
+        title: "Manufacturers",
+        path: "/pharmacy-directory/manufacturers",
+      },
+      {
+        title: "Medicine Categories",
+        path: "/pharmacy-directory/medicine-categories",
+      },
+      {
+        title: "Storage Locations",
+        path: "/pharmacy-directory/stores",
+      },
+    ],
   }
 ];
 
