@@ -20,6 +20,10 @@ import DashboardLayout from "../layouts/DashBoardLayout";
 import Department from "../features/department/pages/Department";
 import Doctors from "../features/doctors/pages/Doctors";
 import Patients from "../features/patients/pages/Patients";
+import Suppliers from "../features/pharmacyDirectory/pages/Suppliers";
+import Manufacturers from "../features/pharmacyDirectory/pages/Manufacturers";
+import MedicineCategories from "../features/pharmacyDirectory/pages/MedicineCategories";
+import Stores from "../features/pharmacyDirectory/pages/Stores";
 
 function PrivateLayout({ children }) {
     return (
@@ -109,6 +113,26 @@ export default function AppRoutes() {
             <Route
                 path="/patients"
                 element={<PrivateLayout><Patients /></PrivateLayout>}
+            />
+
+            <Route
+                path="/pharmacy-directory/suppliers"
+                element={<PrivateLayout><Suppliers /></PrivateLayout>}
+            />
+
+            <Route
+                path="/pharmacy-directory/manufacturers"
+                element={<PrivateLayout><Manufacturers /></PrivateLayout>}
+            />
+
+            <Route
+                path="/pharmacy-directory/medicine-categories"
+                element={<PrivateLayout><MedicineCategories /></PrivateLayout>}
+            />
+
+            <Route
+                path="/pharmacy-directory/stores"
+                element={<PrivateLayout><Stores /></PrivateLayout>}
             />
 
             {/* Fallback */}

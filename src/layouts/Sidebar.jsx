@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import {
   Box,
@@ -27,7 +26,7 @@ import MedicationRoundedIcon from "@mui/icons-material/MedicationRounded";
 import ReceiptLongRoundedIcon from "@mui/icons-material/ReceiptLongRounded";
 import ExpandLessRoundedIcon from "@mui/icons-material/ExpandLessRounded";
 import ExpandMoreRoundedIcon from "@mui/icons-material/ExpandMoreRounded";
-import BusinessIcon from '@mui/icons-material/Business';
+import BusinessIcon from "@mui/icons-material/Business";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthContext";
 
@@ -40,21 +39,27 @@ const menuItems = [
     icon: <DashboardRoundedIcon />,
   },
   {
-    title: "User",
-    path: "/users",
-    icon: <PeopleAltRoundedIcon />,
+    title: "RBAC",
+    icon: <AdminPanelSettingsRoundedIcon />,
+    children: [
+      {
+        title: "Users",
+        path: "/users",
+        icon: <PeopleAltRoundedIcon />,
+      },
+      {
+        title: "Roles",
+        path: "/roles",
+        icon: <ShieldRoundedIcon />,
+      },
+      {
+        title: "Permissions",
+        path: "/permissions",
+        icon: <VpnKeyRoundedIcon />,
+      },
+    ],
+  },
 
-  },
-  {
-    title: "Roles",
-    path: "/roles",
-    icon: <ShieldRoundedIcon />,
-  },
-  {
-    title: "Permissions",
-    path: "/permissions",
-    icon: <VpnKeyRoundedIcon />,
-  },
   {
     title: "Department",
     path: "/department",
@@ -69,7 +74,29 @@ const menuItems = [
     title: "Patients",
     path: "/patients",
     icon: <MedicalServicesRoundedIcon />,
-  }
+  },
+  {
+    title: "Pharmacy Directory",
+    icon: <ReceiptLongRoundedIcon />,
+    children: [
+      {
+        title: "Suppliers",
+        path: "/pharmacy-directory/suppliers",
+      },
+      {
+        title: "Manufacturers",
+        path: "/pharmacy-directory/manufacturers",
+      },
+      {
+        title: "Medicine Categories",
+        path: "/pharmacy-directory/medicine-categories",
+      },
+      {
+        title: "Storage Locations",
+        path: "/pharmacy-directory/stores",
+      },
+    ],
+  },
 ];
 
 export default function Sidebar() {
@@ -78,7 +105,7 @@ export default function Sidebar() {
   const { logout } = useAuth();
 
   const [usersOpen, setUsersOpen] = useState(
-    location.pathname.startsWith("/users")
+    location.pathname.startsWith("/users"),
   );
 
   const handleLogout = async () => {
@@ -173,9 +200,7 @@ export default function Sidebar() {
           const hasChildren = Boolean(item.children);
           const active = item.path
             ? location.pathname === item.path
-            : item.children?.some(
-              (child) => location.pathname === child.path
-            );
+            : item.children?.some((child) => location.pathname === child.path);
 
           return (
             <React.Fragment key={item.title}>
@@ -194,9 +219,7 @@ export default function Sidebar() {
                     px: 2,
                     py: 1,
                     color: active ? "#93c5fd" : "#94a3b8",
-                    bgcolor: active
-                      ? "rgba(37,99,235,0.18)"
-                      : "transparent",
+                    bgcolor: active ? "rgba(37,99,235,0.18)" : "transparent",
                     "&:hover": {
                       bgcolor: "rgba(255,255,255,0.05)",
                       color: "#cbd5e1",
@@ -238,8 +261,7 @@ export default function Sidebar() {
                 <Collapse in={usersOpen} timeout="auto" unmountOnExit>
                   <List disablePadding>
                     {item.children.map((child) => {
-                      const childActive =
-                        location.pathname === child.path;
+                      const childActive = location.pathname === child.path;
 
                       return (
                         <ListItemButton
@@ -257,7 +279,9 @@ export default function Sidebar() {
                             bgcolor: childActive
                               ? "rgba(37,99,235,0.18)"
                               : "transparent",
-                            borderLeft: childActive ? "3px solid #3b82f6" : "3px solid transparent",
+                            borderLeft: childActive
+                              ? "3px solid #3b82f6"
+                              : "3px solid transparent",
                             "&:hover": {
                               bgcolor: "rgba(255,255,255,0.05)",
                               color: "#cbd5e1",
