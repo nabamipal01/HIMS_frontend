@@ -15,6 +15,13 @@ import {
 } from "@mui/material";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import BusinessRoundedIcon from "@mui/icons-material/BusinessRounded";
+import LocalShippingRoundedIcon from "@mui/icons-material/LocalShippingRounded";
+import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
+import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
+import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
+import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
+import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
+import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
 
 import { getSupplierById } from "../api/suppliersApi";
 import { formatDateTime } from "../../../services/utils/formatters";
@@ -119,7 +126,7 @@ const SupplierViewDialog = ({ open, supplier, onClose }) => {
                                 justifyContent: "center",
                             }}
                         >
-                            <BusinessRoundedIcon />
+                            <LocalShippingRoundedIcon />
                         </Box>
 
                         <Box>
@@ -132,7 +139,7 @@ const SupplierViewDialog = ({ open, supplier, onClose }) => {
                         </Box>
                     </Stack>
 
-                    <IconButton onClick={handleClose} size="small">
+                    <IconButton onClick={handleClose} size="small" sx={{ ml: "auto" }}>
                         <CloseRoundedIcon />
                     </IconButton>
                 </Stack>
@@ -154,101 +161,165 @@ const SupplierViewDialog = ({ open, supplier, onClose }) => {
                     <Alert severity="error">{error}</Alert>
                 ) : details ? (
                     <Stack spacing={3}>
-                        <Box>
-                            <Typography
-                                variant="subtitle1"
-                                fontWeight={700}
-                                mb={2}
+                        {/* Supplier Header */}
+                        <Box
+                            sx={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 2,
+                                p: 2.5,
+                                borderRadius: 3,
+                                bgcolor: "grey.50",
+                                border: "1px solid",
+                                borderColor: "divider",
+                            }}
+                        >
+                            <Box
+                                sx={{
+                                    width: 48,
+                                    height: 48,
+                                    borderRadius: 2.5,
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    bgcolor: "primary.50",
+                                    color: "primary.main",
+                                    flexShrink: 0,
+                                }}
                             >
-                                Basic Information
-                            </Typography>
+                                <BusinessRoundedIcon />
+                            </Box>
 
-                            <Grid container spacing={3}>
-                                <Grid size={{ xs: 12, sm: 6 }}>
-                                    <DetailItem
-                                        label="Supplier Name"
-                                        value={details.supplier_name}
-                                    />
-                                </Grid>
+                            <Box sx={{ minWidth: 0 }}>
+                                <Typography
+                                    variant="h6"
+                                    fontWeight={700}
+                                    color="text.primary"
+                                    noWrap
+                                >
+                                    {details.supplier_name || "—"}
+                                </Typography>
 
-                                <Grid size={{ xs: 12, sm: 6 }}>
-                                    <DetailItem
-                                        label="Supplier Code"
-                                        value={details.supplier_code}
-                                    />
-                                </Grid>
-
-                                <Grid size={{ xs: 12, sm: 6 }}>
-                                    <DetailItem
-                                        label="Contact Person"
-                                        value={details.contact_person}
-                                    />
-                                </Grid>
-
-                                <Grid size={{ xs: 12, sm: 6 }}>
-                                    <DetailItem
-                                        label="Phone"
-                                        value={details.phone}
-                                    />
-                                </Grid>
-
-                                <Grid size={{ xs: 12, sm: 6 }}>
-                                    <DetailItem
-                                        label="Email"
-                                        value={details.email}
-                                    />
-                                </Grid>
-
-                                <Grid size={{ xs: 12, sm: 6 }}>
-                                    <DetailItem
-                                        label="GST Number"
-                                        value={details.gst_number}
-                                    />
-                                </Grid>
-
-                                <Grid size={{ xs: 12 }}>
-                                    <DetailItem
-                                        label="Address"
-                                        value={details.address}
-                                    />
-                                </Grid>
-
-                                <Grid size={{ xs: 12, sm: 6 }}>
-                                    <DetailItem
-                                        label="Payment Terms"
-                                        value={details.payment_terms}
-                                    />
-                                </Grid>
-                            </Grid>
+                                <Typography variant="body2" color="text.secondary">
+                                    Supplier Code: {details.supplier_code || "—"}
+                                </Typography>
+                            </Box>
                         </Box>
 
-                        <Divider />
+                        {/* Supplier Details */}
+                        <Grid container spacing={2}>
+                            {[
+                                {
+                                    label: "Contact Person",
+                                    value: details.contact_person,
+                                    icon: <PersonOutlineRoundedIcon />,
+                                },
+                                {
+                                    label: "Phone Number",
+                                    value: details.phone,
+                                    icon: <PhoneOutlinedIcon />,
+                                },
+                                {
+                                    label: "Email Address",
+                                    value: details.email,
+                                    icon: <EmailOutlinedIcon />,
+                                },
+                                {
+                                    label: "GST Number",
+                                    value: details.gst_number,
+                                    icon: <ReceiptLongOutlinedIcon />,
+                                },
+                                {
+                                    label: "Payment Terms",
+                                    value: details.payment_terms,
+                                    icon: <PaymentsOutlinedIcon />,
+                                },
+                            ].map((item) => (
+                                <Grid
+                                    key={item.label}
+                                    size={{ xs: 12, sm: 4 }}
+                                >
+                                    <Box
+                                        sx={{
+                                            height: "100%",
+                                            p: 2,
+                                            border: "1px solid",
+                                            borderColor: "divider",
+                                            borderRadius: 2.5,
+                                            transition: "all 0.2s ease",
+                                            "&:hover": {
+                                                borderColor: "primary.light",
+                                                bgcolor: "action.hover",
+                                            },
+                                        }}
+                                    >
+                                        <Stack direction="row" spacing={1.2} alignItems="center">
+                                            <Box
+                                                sx={{
+                                                    display: "flex",
+                                                    color: "text.secondary",
+                                                }}
+                                            >
+                                                {item.icon}
+                                            </Box>
 
-                        <Box>
-                            <Typography
-                                variant="subtitle1"
-                                fontWeight={700}
-                                mb={2}
-                            >
-                                Record Information
-                            </Typography>
+                                            <Typography
+                                                variant="caption"
+                                                color="text.secondary"
+                                                fontWeight={600}
+                                            >
+                                                {item.label}
+                                            </Typography>
+                                        </Stack>
 
-                            <Grid container spacing={3}>
-                                <Grid size={{ xs: 12, sm: 6 }}>
-                                    <DetailItem
-                                        label="Created On"
-                                        value={formatDateTime(details.created_at)}
-                                    />
+                                        <Typography
+                                            variant="body2"
+                                            fontWeight={600}
+                                            color="text.primary"
+                                            sx={{
+                                                mt: 1.2,
+                                                overflowWrap: "anywhere",
+                                            }}
+                                        >
+                                            {item.value || "—"}
+                                        </Typography>
+                                    </Box>
                                 </Grid>
+                            ))}
 
-                                <Grid size={{ xs: 12, sm: 6 }}>
-                                    <DetailItem
-                                        label="Last Updated"
-                                        value={formatDateTime(details.updated_at)}
-                                    />
-                                </Grid>
+                            {/* Address */}
+                            <Grid size={{ xs: 12 }}>
+                                <Box
+                                    sx={{
+                                        p: 2,
+                                        border: "1px solid",
+                                        borderColor: "divider",
+                                        borderRadius: 2.5,
+                                    }}
+                                >
+                                    <Stack direction="row" spacing={1.2} alignItems="center">
+                                        <LocationOnOutlinedIcon color="action" />
+
+                                        <Typography
+                                            variant="caption"
+                                            color="text.secondary"
+                                            fontWeight={600}
+                                        >
+                                            Address
+                                        </Typography>
+                                    </Stack>
+
+                                    <Typography
+                                        variant="body2"
+                                        fontWeight={600}
+                                        color="text.primary"
+                                        sx={{ mt: 1.2, overflowWrap: "anywhere" }}
+                                    >
+                                        {details.address || "—"}
+                                    </Typography>
+                                </Box>
                             </Grid>
-                        </Box>
+                        </Grid>
                     </Stack>
                 ) : null}
             </DialogContent>

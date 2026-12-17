@@ -236,7 +236,7 @@ const Stores = () => {
                                 </h2>
 
                                 <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
-                                    {filteredStores.length} locations
+                                    {filteredStores.length} location{filteredStores.length === 1 ? "" : "s"}
                                 </span>
                             </div>
 
@@ -356,7 +356,7 @@ const Stores = () => {
                             <span className="font-medium text-gray-700">
                                 {stores.length}
                             </span>{" "}
-                            storage locations
+                            storage location{stores.length === 1 ? "" : "s"}
                         </p>
                     </div>
                 )}

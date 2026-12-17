@@ -186,7 +186,7 @@ const MedicineCategoryFormDialog = ({
                         variant="contained"
                         disabled={loading}
                     >
-                        {loading ? "Saving..." : "Create Category"}
+                        {loading ? "Saving..." : "Create"}
                     </Button>
                 </DialogActions>
             </form>

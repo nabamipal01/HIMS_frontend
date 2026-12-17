@@ -11,8 +11,15 @@ import {
     Typography,
 } from "@mui/material";
 
+import { Warehouse } from "lucide-react";
+
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import WarehouseRoundedIcon from "@mui/icons-material/WarehouseRounded";
+import WarehouseOutlinedIcon from "@mui/icons-material/WarehouseOutlined";
+import QrCodeRoundedIcon from "@mui/icons-material/QrCodeRounded";
+import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
+import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
+import { formatLabel } from "../../../services/utils/formatters";
 
 const DetailItem = ({ label, value }) => (
     <Box>
@@ -62,7 +69,7 @@ const StoreViewDialog = ({
                                 justifyContent: "center",
                             }}
                         >
-                            <WarehouseRoundedIcon />
+                            <Warehouse />
                         </Box>
 
                         <Box>
@@ -76,7 +83,7 @@ const StoreViewDialog = ({
                         </Box>
                     </Stack>
 
-                    <IconButton onClick={onClose} size="small">
+                    <IconButton onClick={onClose} size="small" sx={{ ml: "auto" }}>
                         <CloseRoundedIcon />
                     </IconButton>
                 </Stack>
@@ -85,34 +92,77 @@ const StoreViewDialog = ({
             <Divider />
 
             <DialogContent sx={{ py: 3 }}>
-                <Grid container spacing={3}>
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                        <DetailItem
-                            label="Store Name"
-                            value={store?.store_name}
-                        />
-                    </Grid>
+                <Grid container spacing={2}>
+                    {[
+                        {
+                            label: "Store Name",
+                            value: store?.store_name,
+                            icon: <WarehouseOutlinedIcon />,
+                        },
+                        {
+                            label: "Store Code",
+                            value: store?.store_code,
+                            icon: <QrCodeRoundedIcon />,
+                        },
+                        {
+                            label: "Store Type",
+                            value: formatLabel(store?.store_type),
+                            icon: <CategoryOutlinedIcon />,
+                        },
+                        {
+                            label: "Store Location",
+                            value: store?.store_location,
+                            icon: <LocationOnOutlinedIcon />,
+                        },
+                    ].map((item) => (
+                        <Grid key={item.label} size={{ xs: 12, sm: 6 }}>
+                            <Box
+                                sx={{
+                                    height: "100%",
+                                    p: 2.5,
+                                    border: "1px solid",
+                                    borderColor: "divider",
+                                    borderRadius: 2.5,
+                                    bgcolor: "background.paper",
+                                }}
+                            >
+                                <Stack
+                                    direction="row"
+                                    spacing={1.2}
+                                    alignItems="center"
+                                >
+                                    <Box
+                                        sx={{
+                                            display: "flex",
+                                            color: "text.secondary",
+                                        }}
+                                    >
+                                        {item.icon}
+                                    </Box>
 
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                        <DetailItem
-                            label="Store Code"
-                            value={store?.store_code}
-                        />
-                    </Grid>
+                                    <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                        fontWeight={600}
+                                    >
+                                        {item.label}
+                                    </Typography>
+                                </Stack>
 
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                        <DetailItem
-                            label="Store Type"
-                            value={store?.store_type}
-                        />
-                    </Grid>
-
-                    <Grid size={{ xs: 12 }}>
-                        <DetailItem
-                            label="Store Location"
-                            value={store?.store_location}
-                        />
-                    </Grid>
+                                <Typography
+                                    variant="body1"
+                                    fontWeight={600}
+                                    color="text.primary"
+                                    sx={{
+                                        mt: 1.5,
+                                        overflowWrap: "anywhere",
+                                    }}
+                                >
+                                    {item.value || "—"}
+                                </Typography>
+                            </Box>
+                        </Grid>
+                    ))}
                 </Grid>
             </DialogContent>
         </Dialog>

@@ -20,6 +20,8 @@ import {
     deactivateMedicineCategory,
 } from "../api/medicineCategoriesApi";
 
+import LocalOfferRoundedIcon from "@mui/icons-material/LocalOfferRounded";
+
 import MedicineCategoryTable from "../components/MedicineCategoryTable";
 import MedicineCategoryFormDialog from "../components/MedicineCategoryFormDialog";
 import MedicineCategoryViewDialog from "../components/MedicineCategoryViewDialog";
@@ -156,7 +158,7 @@ const MedicineCategories = () => {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                     <div className="flex items-center gap-2">
-                        <Tags className="w-6 h-6 text-blue-600" />
+                        <LocalOfferRoundedIcon className="w-6 h-6 text-blue-600" />
 
                         <h1 className="text-2xl font-bold text-gray-900">
                             Medicine Categories
@@ -208,7 +210,7 @@ const MedicineCategories = () => {
                                 </h2>
 
                                 <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
-                                    {filteredCategories.length} categories
+                                    {filteredCategories.length} categor{filteredCategories.length === 1 ? "y" : "ies"}
                                 </span>
                             </div>
 
@@ -327,7 +329,7 @@ const MedicineCategories = () => {
                             <span className="font-medium text-gray-700">
                                 {categories.length}
                             </span>{" "}
-                            categories
+                            categor{categories.length === 1 ? "y" : "ies"}
                         </p>
                     </div>
                 )}

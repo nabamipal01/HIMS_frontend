@@ -7,8 +7,8 @@ export default function ProtectedRoute({ children }) {
 
     if (loading) {
         return (
-            <div style={{ display: "flex", justifyContent: "center", marginTop: 80 }}>
-                Loading...
+            <div style={{ display: "flex", justifyContent: "center", marginTop: 200 }}>
+                <div className="loader"></div>
             </div>
         );
     }

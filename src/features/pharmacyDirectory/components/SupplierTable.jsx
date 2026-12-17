@@ -42,7 +42,7 @@ function SupplierTable({
                                 },
                             }}
                         >
-                            <TableCell>Supplier</TableCell>
+                            <TableCell>Suppliers</TableCell>
                             <TableCell>Contact Person</TableCell>
                             <TableCell align="center">Action</TableCell>
                         </TableRow>

@@ -251,7 +251,7 @@ const StoreFormDialog = ({
                             ? "Saving..."
                             : isEdit
                                 ? "Save Changes"
-                                : "Create Storage Location"}
+                                : "Create"}
                     </Button>
                 </DialogActions>
             </form>

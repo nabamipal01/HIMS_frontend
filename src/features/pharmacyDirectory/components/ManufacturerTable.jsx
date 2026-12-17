@@ -15,10 +15,12 @@ import {
 import VisibilityRoundedIcon from "@mui/icons-material/VisibilityRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import FactoryRoundedIcon from "@mui/icons-material/FactoryRounded";
+import EditRoundedIcon from "@mui/icons-material/EditRounded";
 
 const ManufacturerTable = ({
     manufacturers = [],
     onView,
+    onEdit,
     onDeactivate,
 }) => {
     return (
@@ -101,6 +103,7 @@ const ManufacturerTable = ({
                                     justifyContent="center"
                                     gap={0.5}
                                 >
+                                    {/* View */}
                                     <Tooltip title="View manufacturer">
                                         <IconButton
                                             size="small"
@@ -111,6 +114,18 @@ const ManufacturerTable = ({
                                         </IconButton>
                                     </Tooltip>
 
+                                    {/* Edit */}
+                                    <Tooltip title="Edit manufacturer">
+                                        <IconButton
+                                            size="small"
+                                            color="primary"
+                                            onClick={() => onEdit?.(manufacturer)}
+                                        >
+                                            <EditRoundedIcon fontSize="small" />
+                                        </IconButton>
+                                    </Tooltip>
+
+                                    {/* Deactivate */}
                                     <Tooltip title="Deactivate manufacturer">
                                         <IconButton
                                             size="small"

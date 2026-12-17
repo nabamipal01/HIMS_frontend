@@ -40,6 +40,7 @@ const Manufacturers = () => {
 
     const [formOpen, setFormOpen] = useState(false);
     const [selectedManufacturer, setSelectedManufacturer] = useState(null);
+    const [editingManufacturer, setEditingManufacturer] = useState(null);
     const [deactivatingManufacturer, setDeactivatingManufacturer] = useState(null);
 
     // Fetch manufacturers
@@ -122,16 +123,30 @@ const Manufacturers = () => {
 
     // Create manufacturer
     const handleAddManufacturer = () => {
+        setEditingManufacturer(null);
         setFormOpen(true);
     };
 
+    // Edit manufacturer
+    const handleEditManufacturer = (manufacturer) => {
+        setEditingManufacturer(manufacturer);
+        setFormOpen(true);
+    };
+
+    // Close form dialog
     const handleCloseForm = () => {
         setFormOpen(false);
+        setEditingManufacturer(null);
     };
 
     const handleFormSuccess = async () => {
         setFormOpen(false);
-        setSuccess("Manufacturer created successfully.");
+        setSuccess(
+            editingManufacturer
+                ? "Manufacturer updated successfully."
+                : "Manufacturer created successfully."
+        );
+        setEditingManufacturer(null);
         await fetchManufacturers();
     };
 
@@ -218,7 +233,7 @@ const Manufacturers = () => {
                                 </h2>
 
                                 <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
-                                    {filteredManufacturers.length} locations
+                                    {filteredManufacturers.length} manufacturer{filteredManufacturers.length > 1 ? "s" : ""}
                                 </span>
                             </div>
 
@@ -320,6 +335,7 @@ const Manufacturers = () => {
                         <ManufacturerTable
                             manufacturers={filteredManufacturers}
                             onView={setSelectedManufacturer}
+                            onEdit={handleEditManufacturer}
                             onDeactivate={setDeactivatingManufacturer}
                         />
                     )}
@@ -337,7 +353,7 @@ const Manufacturers = () => {
                             <span className="font-medium text-gray-700">
                                 {manufacturers.length}
                             </span>{" "}
-                            manufacturers
+                            manufacturer{manufacturers.length === 1 ? "" : "s"}
                         </p>
                     </div>
                 )}
@@ -346,6 +362,7 @@ const Manufacturers = () => {
             {/* Create Dialog */}
             <ManufacturerFormDialog
                 open={formOpen}
+                manufacturer={editingManufacturer}
                 onClose={handleCloseForm}
                 onSuccess={handleFormSuccess}
             />

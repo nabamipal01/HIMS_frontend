@@ -14,6 +14,8 @@ import {
     CircularProgress,
 } from "@mui/material";
 
+import LocalShippingRoundedIcon from "@mui/icons-material/LocalShippingRounded";
+
 import { getSuppliers, deactivateSupplier } from "../api/suppliersApi";
 
 import SupplierTable from "../components/SupplierTable";
@@ -170,7 +172,7 @@ const Suppliers = () => {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                     <div className="flex items-center gap-2">
-                        <Building2 className="w-6 h-6 text-blue-600" />
+                        <LocalShippingRoundedIcon className="w-6 h-6 text-blue-600" />
                         <h1 className="text-2xl font-bold text-gray-900">
                             Suppliers
                         </h1>
@@ -221,7 +223,7 @@ const Suppliers = () => {
                                 </h2>
 
                                 <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
-                                    {filteredSuppliers.length} Suppliers
+                                    {filteredSuppliers.length} Supplier{filteredSuppliers.length === 1 ? "" : "s"}
                                 </span>
                             </div>
 
@@ -341,7 +343,7 @@ const Suppliers = () => {
                             <span className="font-medium text-gray-700">
                                 {suppliers.length}
                             </span>{" "}
-                            suppliers
+                            {suppliers.length === 1 ? "supplier" : "suppliers"}
                         </p>
                     </div>
                 )}

@@ -130,6 +130,30 @@ function SupplierFormDialog({
             errors.supplier_name = "Supplier name is required.";
         }
 
+        if (!form.contact_person.trim()) {
+            errors.contact_person = "Contact person is required.";
+        }
+
+        if (!form.phone.trim()) {
+            errors.phone = "Phone is required.";
+        }
+
+        if (!form.email.trim()) {
+            errors.email = "Email is required.";
+        }
+
+        if (!form.gst_number.trim()) {
+            errors.gst_number = "GST number is required.";
+        }
+
+        if (!form.address.trim()) {
+            errors.address = "Address is required.";
+        }
+
+        if (!form.payment_terms.trim()) {
+            errors.payment_terms = "Payment terms is required.";
+        }
+
         if (
             form.email.trim() &&
             !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
@@ -232,6 +256,7 @@ function SupplierFormDialog({
                         <IconButton
                             onClick={handleClose}
                             disabled={loading}
+                            sx={{ ml: "auto" }}
                         >
                             <CloseRoundedIcon />
                         </IconButton>
@@ -298,6 +323,7 @@ function SupplierFormDialog({
                                     <Grid size={{ xs: 12, sm: 6 }}>
                                         <TextField
                                             fullWidth
+                                            required
                                             label="Contact Person"
                                             name="contact_person"
                                             value={form.contact_person}
@@ -308,6 +334,7 @@ function SupplierFormDialog({
                                     <Grid size={{ xs: 12, sm: 6 }}>
                                         <TextField
                                             fullWidth
+                                            required
                                             label="Phone"
                                             name="phone"
                                             value={form.phone}
@@ -318,6 +345,7 @@ function SupplierFormDialog({
                                     <Grid size={{ xs: 12, sm: 6 }}>
                                         <TextField
                                             fullWidth
+                                            required
                                             label="Email"
                                             name="email"
                                             type="email"
@@ -331,6 +359,7 @@ function SupplierFormDialog({
                                     <Grid size={{ xs: 12, sm: 6 }}>
                                         <TextField
                                             fullWidth
+                                            required
                                             label="GST Number"
                                             name="gst_number"
                                             value={form.gst_number}
@@ -341,6 +370,7 @@ function SupplierFormDialog({
                                     <Grid size={{ xs: 12 }}>
                                         <TextField
                                             fullWidth
+                                            required
                                             label="Address"
                                             name="address"
                                             value={form.address}
@@ -353,6 +383,7 @@ function SupplierFormDialog({
                                     <Grid size={{ xs: 12 }}>
                                         <TextField
                                             fullWidth
+                                            required
                                             label="Payment Terms"
                                             name="payment_terms"
                                             value={form.payment_terms}
@@ -392,7 +423,7 @@ function SupplierFormDialog({
                             ? "Saving..."
                             : isEdit
                                 ? "Save Changes"
-                                : "Create Supplier"}
+                                : "Create"}
                     </Button>
                 </DialogActions>
             </Box>
