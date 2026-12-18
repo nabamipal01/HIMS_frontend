@@ -24,6 +24,7 @@ import Suppliers from "../features/pharmacyDirectory/pages/Suppliers";
 import Manufacturers from "../features/pharmacyDirectory/pages/Manufacturers";
 import MedicineCategories from "../features/pharmacyDirectory/pages/MedicineCategories";
 import Stores from "../features/pharmacyDirectory/pages/Stores";
+import Medicine from "../features/medicine/pages/Medicine";
 
 function PrivateLayout({ children }) {
     return (
@@ -133,6 +134,11 @@ export default function AppRoutes() {
             <Route
                 path="/pharmacy-directory/stores"
                 element={<PrivateLayout><Stores /></PrivateLayout>}
+            />
+
+            <Route
+                path="/medicine"
+                element={<PrivateLayout><Medicine /></PrivateLayout>}
             />
 
             {/* Fallback */}
