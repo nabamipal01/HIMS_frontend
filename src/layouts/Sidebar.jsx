@@ -76,6 +76,11 @@ const menuItems = [
     icon: <MedicalServicesRoundedIcon />,
   },
   {
+    title: "Medicine",
+    path: "/medicine",
+    icon: <MedicationRoundedIcon />,
+  },
+  {
     title: "Pharmacy Directory",
     icon: <ReceiptLongRoundedIcon />,
     children: [
