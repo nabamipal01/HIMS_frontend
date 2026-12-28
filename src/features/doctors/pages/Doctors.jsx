@@ -30,7 +30,7 @@ import {
   getDoctors,
   createDoctor,
   patchDoctor,
-  deactivateDoctor,
+  deleteDoctor,
 } from "../api/doctorsApi";
 
 import { getUsers } from "../../users/api/usersApi";
@@ -147,7 +147,7 @@ export default function Doctors() {
   const [selectedDoctor, setSelectedDoctor] = useState(null);
 
   const [viewOpen, setViewOpen] = useState(false);
-  const [doctorToDeactivate, setDoctorToDeactivate] = useState(null);
+  const [doctorToDelete, setDoctorToDelete] = useState(null);
 
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -278,17 +278,17 @@ export default function Doctors() {
     }
   };
 
-  const handleDeactivate = async () => {
-    if (!doctorToDeactivate) return;
+  const handleDelete = async () => {
+    if (!doctorToDelete) return;
 
     setSubmitting(true);
 
     try {
-      await deactivateDoctor(doctorToDeactivate.id);
+      await deleteDoctor(doctorToDelete.id);
 
-      setDoctorToDeactivate(null);
+      setDoctorToDelete(null);
 
-      showMessage("Doctor deactivated successfully.");
+      showMessage("Doctor deleted successfully.");
 
       await fetchData();
     } catch (error) {
@@ -522,10 +522,12 @@ export default function Doctors() {
 
         {loading ? (
           <Stack
-            alignItems="center"
-            justifyContent="center"
+            sx={{
+              alignItems: "center",
+              justifyContent: "center",
+              py: 9
+            }}
             spacing={1.5}
-            py={9}
           >
             <CircularProgress
               size={34}
@@ -545,7 +547,7 @@ export default function Doctors() {
               setViewOpen(true);
             }}
             onEdit={openEditForm}
-            onDeactivate={setDoctorToDeactivate}
+            onDelete={setDoctorToDelete}
           />
         )}
       </Paper>
@@ -604,6 +606,7 @@ export default function Doctors() {
               sx={{
                 bgcolor: "#f1f5f9",
                 "&:hover": { bgcolor: "#e2e8f0" },
+                ml: "auto"
               }}
             >
               <CloseRoundedIcon fontSize="small" />
@@ -643,10 +646,10 @@ export default function Doctors() {
         }}
       />
 
-      {/* Deactivate doctor confirmation */}
+      {/* Delete doctor confirmation */}
       <Dialog
-        open={Boolean(doctorToDeactivate)}
-        onClose={submitting ? undefined : () => setDoctorToDeactivate(null)}
+        open={Boolean(doctorToDelete)}
+        onClose={submitting ? undefined : () => setDoctorToDelete(null)}
         maxWidth="xs"
         fullWidth
         PaperProps={{
@@ -654,13 +657,13 @@ export default function Doctors() {
         }}
       >
         <DialogTitle sx={{ fontWeight: 750, color: "#172554" }}>
-          Deactivate Doctor?
+          Delete Doctor?
         </DialogTitle>
 
         <DialogContent>
           <Typography fontSize={14} color="#64748b" lineHeight={1.7}>
-            Are you sure you want to deactivate{" "}
-            <strong>{doctorToDeactivate?.full_name}</strong>?
+            Are you sure you want to delete{" "}
+            <strong>{doctorToDelete?.full_name}</strong>?
             This doctor will no longer appear in the active doctors list.
           </Typography>
 
@@ -673,7 +676,7 @@ export default function Doctors() {
           >
             <Button
               color="inherit"
-              onClick={() => setDoctorToDeactivate(null)}
+              onClick={() => setDoctorToDelete(null)}
               disabled={submitting}
               sx={{ textTransform: "none", borderRadius: 2 }}
             >
@@ -683,11 +686,11 @@ export default function Doctors() {
             <Button
               variant="contained"
               color="warning"
-              onClick={handleDeactivate}
+              onClick={handleDelete}
               disabled={submitting}
               sx={{ textTransform: "none", borderRadius: 2 }}
             >
-              Deactivate
+              Delete
             </Button>
           </Stack>
         </DialogContent>

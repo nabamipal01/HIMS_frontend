@@ -16,7 +16,7 @@ import {
 
 import VisibilityRoundedIcon from "@mui/icons-material/VisibilityRounded";
 import EditRoundedIcon from "@mui/icons-material/EditRounded";
-import BlockRoundedIcon from "@mui/icons-material/BlockRounded";
+import DeleteIcon from "@mui/icons-material/Delete";
 
 const headerCellSx = {
     bgcolor: "#f8fafc",
@@ -51,7 +51,7 @@ export default function DoctorTable({
     doctors = [],
     onView,
     onEdit,
-    onDeactivate,
+    onDelete,
 }) {
 
     return (
@@ -67,6 +67,10 @@ export default function DoctorTable({
                     {/* Table header */}
                     <TableHead>
                         <TableRow>
+                            <TableCell sx={{ ...headerCellSx, pl: 3 }}>
+                                S.No.
+                            </TableCell>
+
                             <TableCell sx={{ ...headerCellSx, pl: 3 }}>
                                 Doctor
                             </TableCell>
@@ -106,10 +110,17 @@ export default function DoctorTable({
                                     sx={{
                                         py: 8,
                                         borderBottom: 0,
+                                        textAlign: "center",
                                     }}
                                 >
                                     <Stack
-                                        alignItems="center"
+                                        direction="column"
+                                        sx={{
+                                            width: "100%",
+                                            alignItems: "center",
+                                            justifyContent: "center",
+                                            textAlign: "center",
+                                        }}
                                         spacing={1.5}
                                     >
                                         <Box
@@ -145,7 +156,7 @@ export default function DoctorTable({
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            doctors.map((doctor) => (
+                            doctors.map((doctor, index) => (
                                 <TableRow
                                     key={doctor.id}
                                     hover
@@ -159,58 +170,79 @@ export default function DoctorTable({
                                         },
                                     }}
                                 >
+
+                                    {/* S.No. */}
+                                    <TableCell sx={bodyCellSx} align="center">
+                                        <Typography
+                                            fontSize={12}
+                                            fontWeight={600}
+                                            color="#334155"
+                                            whiteSpace="nowrap"
+                                        >
+                                            {index + 1}
+                                        </Typography>
+                                    </TableCell>
+
                                     {/* Doctor details */}
-                                    <TableCell sx={{ ...bodyCellSx, pl: 3 }}>
+                                    <TableCell sx={{ ...bodyCellSx, pl: 2.5 }}>
                                         <Stack
                                             direction="row"
-                                            spacing={1.5}
+                                            spacing={1.25}
                                             alignItems="center"
-                                            minWidth={190}
+                                            minWidth={180}
                                         >
                                             <Avatar
                                                 src={doctor.profile_photo || undefined}
                                                 alt={doctor.full_name}
                                                 sx={{
-                                                    width: 42,
-                                                    height: 42,
+                                                    width: 36,
+                                                    height: 36,
                                                     bgcolor: "#e0f2f1",
                                                     color: "#0f766e",
                                                     fontWeight: 700,
-                                                    fontSize: 15,
-                                                    border: "2px solid #ffffff",
-                                                    boxShadow: "0 0 0 1px #e2e8f0",
+                                                    fontSize: 13,
+                                                    flexShrink: 0,
                                                 }}
                                             >
-                                                {doctor.full_name
-                                                    ?.charAt(0)
-                                                    ?.toUpperCase()}
+                                                {doctor.full_name?.charAt(0)?.toUpperCase()}
                                             </Avatar>
 
                                             <Box minWidth={0}>
                                                 <Typography
-                                                    fontSize={13}
-                                                    fontWeight={700}
-                                                    color="#172554"
+                                                    sx={{
+                                                        fontSize: 14,
+                                                        fontWeight: 650,
+                                                        color: "#1e293b",
+                                                        lineHeight: 1.4,
+                                                    }}
                                                     noWrap
                                                 >
                                                     {doctor.full_name || "—"}
                                                 </Typography>
 
                                                 <Typography
-                                                    fontSize={11}
-                                                    color="#64748b"
+                                                    sx={{
+                                                        fontSize: 12,
+                                                        color: "#64748b",
+                                                        lineHeight: 1.4,
+                                                        mt: 0.2,
+                                                    }}
                                                     noWrap
                                                 >
                                                     {doctor.email || "—"}
                                                 </Typography>
 
                                                 <Typography
-                                                    fontSize={10}
-                                                    color="#94a3b8"
-                                                    fontWeight={600}
-                                                    mt={0.3}
+                                                    sx={{
+                                                        fontSize: 12,
+                                                        color: "#94a3b8",
+                                                        fontWeight: 600,
+                                                        lineHeight: 1.4,
+                                                        mt: 0.2,
+                                                    }}
+                                                    noWrap
                                                 >
-                                                    {doctor.doctor_id || "—"}
+                                                    ID: {doctor.doctor_id || "—"}
                                                 </Typography>
                                             </Box>
                                         </Stack>
@@ -301,20 +333,19 @@ export default function DoctorTable({
                                                 </IconButton>
                                             </Tooltip>
 
-                                            <Tooltip title="Deactivate doctor" arrow>
+                                            <Tooltip title="Delete doctor" arrow>
                                                 <IconButton
                                                     size="small"
-                                                    onClick={() => onDeactivate(doctor)}
+                                                    onClick={() => onDelete(doctor)}
                                                     sx={{
                                                         ...actionButtonSx,
-                                                        color: "#d97706",
                                                         "&:hover": {
                                                             bgcolor: "#fffbeb",
-                                                            color: "#b45309",
+                                                            color: "#fc2509",
                                                         },
                                                     }}
                                                 >
-                                                    <BlockRoundedIcon fontSize="small" />
+                                                    <DeleteIcon fontSize="small" />
                                                 </IconButton>
                                             </Tooltip>
                                         </Stack>

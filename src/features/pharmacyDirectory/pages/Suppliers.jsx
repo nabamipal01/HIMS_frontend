@@ -16,7 +16,11 @@ import {
 
 import LocalShippingRoundedIcon from "@mui/icons-material/LocalShippingRounded";
 
-import { getSuppliers, deactivateSupplier } from "../api/suppliersApi";
+import {
+    getSuppliers,
+    getSupplierById,
+    deactivateSupplier,
+} from "../api/suppliersApi";
 
 import SupplierTable from "../components/SupplierTable";
 import SupplierFormDialog from "../components/SupplierFormDialog";
@@ -88,10 +92,19 @@ const Suppliers = () => {
         if (!searchValue) return suppliers;
 
         return suppliers.filter((supplier) => {
-            return (
-                supplier.supplier_name?.toLowerCase().includes(searchValue) ||
-                supplier.contact_person?.toLowerCase().includes(searchValue) ||
-                supplier.supplier_code?.toLowerCase().includes(searchValue)
+            const searchableFields = [
+                supplier.supplier_code,
+                supplier.supplier_name,
+                supplier.vendor_type,
+                supplier.contact_person,
+                supplier.phone,
+                supplier.email,
+                supplier.city,
+                supplier.state,
+            ];
+
+            return searchableFields.some((field) =>
+                String(field ?? "").toLowerCase().includes(searchValue)
             );
         });
     }, [suppliers, search]);
@@ -103,12 +116,36 @@ const Suppliers = () => {
             value: (_, index) => index + 1,
         },
         {
+            header: "Supplier Code",
+            value: (row) => row.supplier_code || "—",
+        },
+        {
             header: "Supplier Name",
             value: (row) => row.supplier_name || "—",
         },
         {
+            header: "Vendor Type",
+            value: (row) => row.vendor_type || "—",
+        },
+        {
             header: "Contact Person",
             value: (row) => row.contact_person || "—",
+        },
+        {
+            header: "Phone",
+            value: (row) => row.phone || "—",
+        },
+        {
+            header: "Email",
+            value: (row) => row.email || "—",
+        },
+        {
+            header: "City",
+            value: (row) => row.city || "—",
+        },
+        {
+            header: "State",
+            value: (row) => row.state || "—",
         },
     ];
 
@@ -118,10 +155,51 @@ const Suppliers = () => {
         setFormOpen(true);
     };
 
-    // Edit supplier
-    const handleEditSupplier = (supplier) => {
-        setEditingSupplier(supplier);
-        setFormOpen(true);
+    // Edit supplier - fetch complete details
+    const handleEditSupplier = async (supplier) => {
+        setError("");
+
+        try {
+            const response = await getSupplierById(supplier.id);
+            const supplierData = response?.data?.data;
+
+            if (!supplierData) {
+                throw new Error("Supplier details not found.");
+            }
+
+            setEditingSupplier(supplierData);
+            setFormOpen(true);
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                err.response?.data?.detail ||
+                err.message ||
+                "Failed to load supplier details."
+            );
+        }
+    };
+
+    // View supplier - fetch complete details
+    const handleViewSupplier = async (supplier) => {
+        setError("");
+
+        try {
+            const response = await getSupplierById(supplier.id);
+            const supplierData = response?.data?.data;
+
+            if (!supplierData) {
+                throw new Error("Supplier details not found.");
+            }
+
+            setSelectedSupplier(supplierData);
+        } catch (err) {
+            setError(
+                err.response?.data?.message ||
+                err.response?.data?.detail ||
+                err.message ||
+                "Failed to load supplier details."
+            );
+        }
     };
 
     // Close supplier form
@@ -132,12 +210,16 @@ const Suppliers = () => {
 
     // Successful create/update
     const handleFormSuccess = async () => {
+        const wasEditing = Boolean(editingSupplier);
+
         handleCloseForm();
+
         setSuccess(
-            editingSupplier
+            wasEditing
                 ? "Supplier updated successfully."
                 : "Supplier created successfully."
         );
+
         await fetchSuppliers();
     };
 
@@ -173,6 +255,7 @@ const Suppliers = () => {
                 <div>
                     <div className="flex items-center gap-2">
                         <LocalShippingRoundedIcon className="w-6 h-6 text-blue-600" />
+
                         <h1 className="text-2xl font-bold text-gray-900">
                             Suppliers
                         </h1>
@@ -214,10 +297,11 @@ const Suppliers = () => {
 
             {/* Supplier Directory */}
             <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
+                {/* Directory Header */}
                 <div className="p-5 border-b border-gray-200">
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div>
-                            <div className="flex justify-center items-center gap-2">
+                            <div className="flex items-center gap-2">
                                 <h2 className="text-lg font-semibold text-gray-900">
                                     Supplier Directory
                                 </h2>
@@ -267,6 +351,7 @@ const Suppliers = () => {
                                 title="Suppliers"
                             />
 
+                            {/* Refresh */}
                             <button
                                 type="button"
                                 onClick={fetchSuppliers}
@@ -324,7 +409,7 @@ const Suppliers = () => {
                     ) : (
                         <SupplierTable
                             suppliers={filteredSuppliers}
-                            onView={setSelectedSupplier}
+                            onView={handleViewSupplier}
                             onEdit={handleEditSupplier}
                             onDeactivate={setDeactivatingSupplier}
                         />

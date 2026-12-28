@@ -38,6 +38,7 @@ import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import ShieldRoundedIcon from "@mui/icons-material/ShieldRounded";
+import PowerSettingsNewRoundedIcon from "@mui/icons-material/PowerSettingsNewRounded";
 
 import {
   getRoles,
@@ -353,133 +354,90 @@ export default function Roles() {
       {/* Header */}
       <Stack
         sx={{
-          display: "flex",
           flexDirection: { xs: "column", sm: "row" },
           justifyContent: "space-between",
           alignItems: { xs: "stretch", sm: "center" },
           gap: 2.5,
           width: "100%",
           mb: 3.5,
-          px: { xs: 0, sm: 0.5 },
         }}
       >
-        {/* Left: Page title */}
-        <Stack
-          sx={{
-            display: "flex",
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 2,
-            flex: 1,
-            minWidth: 0,
-          }}
-        >
+        {/* Page Title */}
+        <Stack direction="row" alignItems="center" spacing={1.5}>
           <Box
             sx={{
-              width: 54,
-              height: 54,
-              flexShrink: 0,
+              width: 40,
+              height: 40,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              borderRadius: "16px",
+              borderRadius: 2,
               bgcolor: "#f3efff",
               color: COLOR,
-              border: "1px solid #e9e0ff",
-            }}
-          >
-            <ShieldRoundedIcon sx={{ fontSize: 28 }} />
-          </Box>
-
-          <Box sx={{ minWidth: 0 }}>
-            <Typography
-              sx={{
-                fontSize: { xs: 23, sm: 27 },
-                lineHeight: 1.3,
-                fontWeight: 750,
-                letterSpacing: "-0.8px",
-                color: "#111827",
-              }}
-            >
-              Role Management
-            </Typography>
-
-            <Typography
-              sx={{
-                mt: 0.6,
-                fontSize: 13.5,
-                color: "#64748b",
-                lineHeight: 1.6,
-              }}
-            >
-              Manage roles, access levels and permissions
-            </Typography>
-          </Box>
-        </Stack>
-
-        {/* Total roles */}
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: 1.5,
-            alignSelf: { xs: "stretch", sm: "center" },
-            minWidth: { sm: 190 },
-            px: 2.25,
-            py: 1.75,
-            borderRadius: "14px",
-            bgcolor: "#ffffff",
-            border: "1px solid #e9e5f5",
-            boxShadow: "0 2px 8px rgba(15, 23, 42, 0.03)",
-          }}
-        >
-          <Box
-            sx={{
-              width: 42,
-              height: 42,
-              borderRadius: "12px",
-              bgcolor: "#f5f3ff",
-              color: COLOR,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
               flexShrink: 0,
             }}
           >
             <ShieldRoundedIcon sx={{ fontSize: 22 }} />
           </Box>
 
-          <Box sx={{ flex: 1 }}>
+          <Box>
             <Typography
               sx={{
-                fontSize: 11,
+                fontSize: 21,
                 fontWeight: 700,
-                color: "#94a3b8",
-                letterSpacing: "0.8px",
-                textTransform: "uppercase",
+                color: "#1e293b",
+                lineHeight: 1.3,
+              }}
+            >
+              Role Management
+            </Typography>
+
+            <Typography sx={{ fontSize: 12, color: "#64748b", mt: 0.25 }}>
+              Manage roles, access levels and permissions
+            </Typography>
+          </Box>
+        </Stack>
+
+        {/* Compact Total Count */}
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 1.25,
+            px: 2,
+            py: 1,
+            border: "1px solid #e2e8f0",
+            borderRadius: 2,
+            bgcolor: "#fff",
+            alignSelf: { xs: "flex-start", sm: "center" },
+          }}
+        >
+          <Typography
+            sx={{
+              fontSize: 25,
+              fontWeight: 750,
+              color: COLOR,
+              lineHeight: 1,
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {roles.length}
+          </Typography>
+
+          <Box>
+            <Typography
+              sx={{
+                fontSize: 12,
+                fontWeight: 650,
+                color: "#334155",
+                lineHeight: 1.3,
               }}
             >
               Total Roles
             </Typography>
-
-            <Stack direction="row" alignItems="baseline" spacing={1}>
-              <Typography
-                sx={{
-                  mt: 0.25,
-                  fontSize: 25,
-                  fontWeight: 750,
-                  lineHeight: 1.2,
-                  color: "#1e1b4b",
-                  fontVariantNumeric: "tabular-nums",
-                }}
-              >
-                {roles.length}
-              </Typography>
-
-              <Typography sx={{ fontSize: 12, color: "#94a3b8" }}>
-                configured
-              </Typography>
-            </Stack>
+            <Typography sx={{ fontSize: 10.5, color: "#94a3b8" }}>
+              Configured
+            </Typography>
           </Box>
         </Box>
       </Stack>
@@ -723,37 +681,22 @@ export default function Roles() {
                           </IconButton>
                         </Tooltip>
 
-                        <Button
-                          variant="outlined"
-                          size="small"
-                          disabled={actionLoading === role.id}
-                          onClick={() =>
-                            handleToggle(role.id, role.is_active)
-                          }
-                          sx={{
-                            textTransform: "none",
-                            borderRadius: 1.5,
-                            fontSize: 12,
-                            whiteSpace: "nowrap",
-                            borderColor: role.is_active
-                              ? "#fecaca"
-                              : "#bbf7d0",
-                            color: role.is_active
-                              ? "#dc2626"
-                              : "#16a34a",
-                            "&:hover": {
-                              bgcolor: role.is_active
-                                ? "#fef2f2"
-                                : "#f0fdf4",
-                            },
-                          }}
-                        >
-                          {actionLoading === role.id
-                            ? "Updating..."
-                            : role.is_active
-                              ? "Deactivate"
-                              : "Activate"}
-                        </Button>
+                        <Tooltip title={role.is_active ? "Deactivate role" : "Activate role"}>
+                          <IconButton
+                            size="small"
+                            disabled={actionLoading === role.id}
+                            onClick={() => handleToggle(role.id, role.is_active)}
+                            sx={{
+                              color: role.is_active ? "#dc2626" : "#16a34a",
+                              borderRadius: 1.5,
+                              "&:hover": {
+                                bgcolor: role.is_active ? "#fef2f2" : "#f0fdf4",
+                              },
+                            }}
+                          >
+                            <PowerSettingsNewRoundedIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
                       </Stack>
                     </TableCell>
                   </TableRow>

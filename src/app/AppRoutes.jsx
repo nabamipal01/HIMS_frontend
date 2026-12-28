@@ -25,6 +25,10 @@ import Manufacturers from "../features/pharmacyDirectory/pages/Manufacturers";
 import MedicineCategories from "../features/pharmacyDirectory/pages/MedicineCategories";
 import Stores from "../features/pharmacyDirectory/pages/Stores";
 import Medicine from "../features/medicine/pages/Medicine";
+import InventoryItem from "../features/pharmacyDirectory/pages/InventoryItem";
+import AppointmentTypes from "../features/appointmentTypes/pages/AppointmentTypes";
+import DoctorSchedulingCalendar from "../features/appointments/pages/DoctorSchedulingCalendar";
+import PurchaseRequisitionsPage from "../features/purchaseRequisitions/pages/PurchaseRequisitionsPage";
 
 function PrivateLayout({ children }) {
     return (
@@ -137,8 +141,28 @@ export default function AppRoutes() {
             />
 
             <Route
-                path="/medicine"
+                path="/pharmacy-inventory/medicines"
                 element={<PrivateLayout><Medicine /></PrivateLayout>}
+            />
+
+            <Route
+                path="/inventory-items"
+                element={<PrivateLayout><InventoryItem /></PrivateLayout>}
+            />
+
+            <Route
+                path="/appointment-types"
+                element={<PrivateLayout><AppointmentTypes /></PrivateLayout>}
+            />
+
+            <Route
+                path="/doctor-scheduling"
+                element={<PrivateLayout><DoctorSchedulingCalendar /></PrivateLayout>}
+            />
+
+            <Route
+                path="/pharmacy-inventory/purchase-requisitions"
+                element={<PrivateLayout><PurchaseRequisitionsPage /></PrivateLayout>}
             />
 
             {/* Fallback */}

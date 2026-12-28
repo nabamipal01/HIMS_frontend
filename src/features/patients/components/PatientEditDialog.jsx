@@ -172,6 +172,9 @@ function PatientEditDialog({ open, patient, onClose, onSuccess }) {
                                     ? "Optional for emergency patients."
                                     : "Required for standard patients."
                             }
+                            slotProps={{
+                                inputLabel: { shrink: true },
+                            }}
                         />
 
                         <TextField

@@ -1,6 +1,7 @@
 
 import {
     Box,
+    Chip,
     IconButton,
     Stack,
     Table,
@@ -24,82 +25,240 @@ function SupplierTable({
     onEdit,
     onDeactivate,
 }) {
+    const headerCellSx = {
+        color: "text.secondary",
+        fontWeight: 700,
+        fontSize: 11.5,
+        whiteSpace: "nowrap",
+        borderBottom: "1px solid",
+        borderColor: "divider",
+        py: 1.5,
+    };
+
+    const bodyCellSx = {
+        borderColor: "divider",
+        py: 1.5,
+        fontSize: 12,
+    };
+
     return (
         <Box>
             <TableContainer sx={{ overflowX: "auto" }}>
-                <Table sx={{ minWidth: 650 }}>
+                <Table sx={{ minWidth: 1100 }}>
                     <TableHead>
                         <TableRow
                             sx={{
                                 backgroundColor: "action.hover",
-                                "& th": {
-                                    color: "text.secondary",
-                                    fontWeight: 700,
-                                    fontSize: 12,
-                                    whiteSpace: "nowrap",
-                                    borderBottom: "1px solid",
-                                    borderColor: "divider",
-                                },
                             }}
                         >
-                            <TableCell>Suppliers</TableCell>
-                            <TableCell>Contact Person</TableCell>
-                            <TableCell align="center">Action</TableCell>
+                            <TableCell sx={{ ...headerCellSx, width: 65 }}>
+                                S.No.
+                            </TableCell>
+
+                            <TableCell sx={headerCellSx}>
+                                Supplier Code
+                            </TableCell>
+
+                            <TableCell sx={headerCellSx}>
+                                Supplier Name
+                            </TableCell>
+
+                            <TableCell sx={headerCellSx}>
+                                Vendor Type
+                            </TableCell>
+
+                            <TableCell sx={headerCellSx}>
+                                Contact Person
+                            </TableCell>
+
+                            <TableCell sx={headerCellSx}>
+                                Phone
+                            </TableCell>
+
+                            <TableCell sx={headerCellSx}>
+                                Email
+                            </TableCell>
+
+                            <TableCell sx={headerCellSx}>
+                                City
+                            </TableCell>
+
+                            <TableCell sx={headerCellSx}>
+                                State
+                            </TableCell>
+
+                            <TableCell
+                                align="center"
+                                sx={headerCellSx}
+                            >
+                                Action
+                            </TableCell>
                         </TableRow>
                     </TableHead>
 
                     <TableBody>
                         {suppliers.length > 0 ? (
-                            suppliers.map((supplier) => (
+                            suppliers.map((supplier, index) => (
                                 <TableRow
                                     key={supplier.id}
                                     hover
                                     sx={{
                                         "& td": {
                                             borderColor: "divider",
-                                            py: 1.8,
+                                        },
+                                        "&:last-child td": {
+                                            borderBottom: 0,
                                         },
                                     }}
                                 >
-                                    <TableCell>
+                                    {/* S.No. */}
+                                    <TableCell sx={bodyCellSx}>
+                                        <Typography
+                                            fontSize={12}
+                                            fontWeight={500}
+                                            color="text.secondary"
+                                            textAlign="center"
+                                        >
+                                            {index + 1}
+                                        </Typography>
+                                    </TableCell>
+
+                                    {/* Supplier Code */}
+                                    <TableCell sx={bodyCellSx}>
+                                        <Typography
+                                            fontSize={12}
+                                            fontWeight={600}
+                                            color="text.primary"
+                                            whiteSpace="nowrap"
+                                        >
+                                            {supplier.supplier_code || "—"}
+                                        </Typography>
+                                    </TableCell>
+
+                                    {/* Supplier Name */}
+                                    <TableCell sx={bodyCellSx}>
                                         <Stack
                                             direction="row"
-                                            spacing={1.5}
+                                            spacing={1}
                                             alignItems="center"
                                         >
                                             <Box
                                                 sx={{
-                                                    width: 42,
-                                                    height: 42,
-                                                    borderRadius: 2,
+                                                    width: 34,
+                                                    height: 34,
+                                                    flexShrink: 0,
+                                                    borderRadius: 1.5,
                                                     bgcolor: "primary.50",
                                                     color: "primary.main",
                                                     display: "grid",
                                                     placeItems: "center",
                                                 }}
                                             >
-                                                <BusinessRoundedIcon />
+                                                <BusinessRoundedIcon
+                                                    sx={{ fontSize: 19 }}
+                                                />
                                             </Box>
 
                                             <Typography
-                                                fontWeight={700}
-                                                fontSize={13}
+                                                fontWeight={600}
+                                                fontSize={12}
+                                                color="text.primary"
+                                                minWidth={130}
                                             >
-                                                {supplier.supplier_name || "Unnamed Supplier"}
+                                                {supplier.supplier_name ||
+                                                    "Unnamed Supplier"}
                                             </Typography>
                                         </Stack>
                                     </TableCell>
 
-                                    <TableCell>
-                                        <Typography fontSize={13}>
+                                    {/* Vendor Type */}
+                                    <TableCell sx={bodyCellSx}>
+                                        <Chip
+                                            label={supplier.vendor_type || "—"}
+                                            size="small"
+                                            color={
+                                                supplier.vendor_type === "LISTED"
+                                                    ? "success"
+                                                    : supplier.vendor_type === "UNLISTED"
+                                                        ? "default"
+                                                        : "default"
+                                            }
+                                            variant="outlined"
+                                            sx={{
+                                                height: 23,
+                                                fontSize: 10.5,
+                                                fontWeight: 600,
+                                                borderRadius: 1,
+                                            }}
+                                        />
+                                    </TableCell>
+
+                                    {/* Contact Person */}
+                                    <TableCell sx={bodyCellSx}>
+                                        <Typography
+                                            fontSize={12}
+                                            color="text.primary"
+                                            whiteSpace="nowrap"
+                                        >
                                             {supplier.contact_person || "—"}
                                         </Typography>
                                     </TableCell>
 
-                                    <TableCell align="center">
+                                    {/* Phone */}
+                                    <TableCell sx={bodyCellSx}>
+                                        <Typography
+                                            fontSize={12}
+                                            whiteSpace="nowrap"
+                                        >
+                                            {supplier.phone || "—"}
+                                        </Typography>
+                                    </TableCell>
+
+                                    {/* Email */}
+                                    <TableCell sx={bodyCellSx}>
+                                        <Typography
+                                            fontSize={12}
+                                            color="text.secondary"
+                                            sx={{
+                                                maxWidth: 190,
+                                                overflow: "hidden",
+                                                textOverflow: "ellipsis",
+                                                whiteSpace: "nowrap",
+                                            }}
+                                            title={supplier.email || ""}
+                                        >
+                                            {supplier.email || "—"}
+                                        </Typography>
+                                    </TableCell>
+
+                                    {/* City */}
+                                    <TableCell sx={bodyCellSx}>
+                                        <Typography
+                                            fontSize={12}
+                                            whiteSpace="nowrap"
+                                        >
+                                            {supplier.city || "—"}
+                                        </Typography>
+                                    </TableCell>
+
+                                    {/* State */}
+                                    <TableCell sx={bodyCellSx}>
+                                        <Typography
+                                            fontSize={12}
+                                            whiteSpace="nowrap"
+                                        >
+                                            {supplier.state || "—"}
+                                        </Typography>
+                                    </TableCell>
+
+                                    {/* Actions */}
+                                    <TableCell
+                                        align="center"
+                                        sx={bodyCellSx}
+                                    >
                                         <Stack
                                             direction="row"
-                                            spacing={0.5}
+                                            spacing={0.25}
                                             alignItems="center"
                                             justifyContent="center"
                                             sx={{
@@ -111,7 +270,9 @@ function SupplierTable({
                                                 <IconButton
                                                     size="small"
                                                     color="primary"
-                                                    onClick={() => onView?.(supplier)}
+                                                    onClick={() =>
+                                                        onView?.(supplier)
+                                                    }
                                                 >
                                                     <VisibilityRoundedIcon fontSize="small" />
                                                 </IconButton>
@@ -121,7 +282,9 @@ function SupplierTable({
                                                 <IconButton
                                                     size="small"
                                                     color="secondary"
-                                                    onClick={() => onEdit?.(supplier)}
+                                                    onClick={() =>
+                                                        onEdit?.(supplier)
+                                                    }
                                                 >
                                                     <EditRoundedIcon fontSize="small" />
                                                 </IconButton>
@@ -131,7 +294,9 @@ function SupplierTable({
                                                 <IconButton
                                                     size="small"
                                                     color="error"
-                                                    onClick={() => onDeactivate?.(supplier)}
+                                                    onClick={() =>
+                                                        onDeactivate?.(supplier)
+                                                    }
                                                 >
                                                     <DeleteOutlineRoundedIcon fontSize="small" />
                                                 </IconButton>
@@ -142,7 +307,7 @@ function SupplierTable({
                             ))
                         ) : (
                             <TableRow>
-                                <TableCell colSpan={3}>
+                                <TableCell colSpan={10}>
                                     <Box py={7} textAlign="center">
                                         <BusinessRoundedIcon
                                             sx={{
@@ -152,7 +317,10 @@ function SupplierTable({
                                             }}
                                         />
 
-                                        <Typography fontWeight={600} fontSize={14}>
+                                        <Typography
+                                            fontWeight={600}
+                                            fontSize={14}
+                                        >
                                             No suppliers found
                                         </Typography>
 

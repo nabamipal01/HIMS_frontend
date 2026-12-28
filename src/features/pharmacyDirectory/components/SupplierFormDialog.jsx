@@ -12,6 +12,7 @@ import {
     Divider,
     Grid,
     IconButton,
+    MenuItem,
     Stack,
     TextField,
     Typography,
@@ -19,23 +20,101 @@ import {
 
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import BusinessRoundedIcon from "@mui/icons-material/BusinessRounded";
+import ContactPhoneRoundedIcon from "@mui/icons-material/ContactPhoneRounded";
+import AssignmentRoundedIcon from "@mui/icons-material/AssignmentRounded";
+import AccountBalanceRoundedIcon from "@mui/icons-material/AccountBalanceRounded";
 
 import {
     createSupplier,
-    getSupplierById,
     updateSupplier,
 } from "../api/suppliersApi";
 
 const initialForm = {
     supplier_code: "",
     supplier_name: "",
+    vendor_type: "",
     contact_person: "",
     phone: "",
     email: "",
     address: "",
     gst_number: "",
+    pan_number: "",
+    registration_number: "",
+    country: "",
+    state: "",
+    city: "",
+    postal_code: "",
     payment_terms: "",
+    bank_name: "",
+    bank_account_number: "",
+    ifsc_code: "",
 };
+
+const fieldGroups = [
+    {
+        title: "Basic Information",
+        subtitle: "Basic supplier identification details",
+        icon: BusinessRoundedIcon,
+        fields: [
+            {
+                name: "supplier_code",
+                label: "Supplier Code",
+                createOnly: true,
+            },
+            {
+                name: "supplier_name",
+                label: "Supplier Name",
+            },
+        ],
+    },
+    {
+        title: "Contact Information",
+        subtitle: "Supplier contact and address details",
+        icon: ContactPhoneRoundedIcon,
+        fields: [
+            { name: "contact_person", label: "Contact Person" },
+            { name: "phone", label: "Phone" },
+            { name: "email", label: "Email", type: "email" },
+            {
+                name: "address",
+                label: "Address",
+                multiline: true,
+                fullWidth: true,
+            },
+            { name: "country", label: "Country" },
+            { name: "state", label: "State" },
+            { name: "city", label: "City" },
+            { name: "postal_code", label: "Postal Code" },
+        ],
+    },
+    {
+        title: "Registration & Tax Information",
+        subtitle: "Supplier registration and tax identification",
+        icon: AssignmentRoundedIcon,
+        fields: [
+            { name: "gst_number", label: "GST Number" },
+            { name: "pan_number", label: "PAN Number" },
+            {
+                name: "registration_number",
+                label: "Registration Number",
+            },
+        ],
+    },
+    {
+        title: "Banking & Payment Information",
+        subtitle: "Supplier banking and payment details",
+        icon: AccountBalanceRoundedIcon,
+        fields: [
+            { name: "payment_terms", label: "Payment Terms" },
+            { name: "bank_name", label: "Bank Name" },
+            {
+                name: "bank_account_number",
+                label: "Bank Account Number",
+            },
+            { name: "ifsc_code", label: "IFSC Code" },
+        ],
+    },
+];
 
 function SupplierFormDialog({
     open,
@@ -50,60 +129,27 @@ function SupplierFormDialog({
     const [error, setError] = useState("");
     const [fieldErrors, setFieldErrors] = useState({});
 
+    // Populate form when opening or changing supplier
     useEffect(() => {
         if (!open) return;
 
-        let cancelled = false;
+        setError("");
+        setFieldErrors({});
 
-        const loadSupplier = async () => {
-            setError("");
-            setFieldErrors({});
+        if (isEdit && supplier) {
+            setForm({
+                ...initialForm,
+                ...Object.fromEntries(
+                    Object.keys(initialForm).map((key) => [
+                        key,
+                        supplier[key] ?? "",
+                    ])
+                ),
+            });
+        } else {
             setForm(initialForm);
-
-            if (!isEdit) return;
-
-            try {
-                setLoading(true);
-
-                const response = await getSupplierById(supplier.id);
-                const data = response?.data?.data;
-
-                if (!data) {
-                    throw new Error("Unable to load supplier details.");
-                }
-
-                if (!cancelled) {
-                    setForm({
-                        supplier_code: data.supplier_code || "",
-                        supplier_name: data.supplier_name || "",
-                        contact_person: data.contact_person || "",
-                        phone: data.phone || "",
-                        email: data.email || "",
-                        address: data.address || "",
-                        gst_number: data.gst_number || "",
-                        payment_terms: data.payment_terms || "",
-                    });
-                }
-            } catch (err) {
-                if (!cancelled) {
-                    setError(
-                        err.response?.data?.message ||
-                        err.response?.data?.detail ||
-                        err.message ||
-                        "Unable to load supplier details."
-                    );
-                }
-            } finally {
-                if (!cancelled) setLoading(false);
-            }
-        };
-
-        loadSupplier();
-
-        return () => {
-            cancelled = true;
-        };
-    }, [open, supplier?.id, isEdit]);
+        }
+    }, [open, supplier, isEdit]);
 
     const handleChange = (event) => {
         const { name, value } = event.target;
@@ -119,40 +165,23 @@ function SupplierFormDialog({
         }));
     };
 
+    // Validate form
     const validateForm = () => {
         const errors = {};
 
-        if (!form.supplier_code.trim()) {
-            errors.supplier_code = "Supplier code is required.";
-        }
+        Object.entries(form).forEach(([name, value]) => {
+            // Supplier code is required only during creation.
+            if (isEdit && name === "supplier_code") return;
 
-        if (!form.supplier_name.trim()) {
-            errors.supplier_name = "Supplier name is required.";
-        }
+            if (!String(value).trim()) {
+                const field = [
+                    ...fieldGroups.flatMap((group) => group.fields),
+                    { name: "vendor_type", label: "Vendor Type" },
+                ].find((item) => item.name === name);
 
-        if (!form.contact_person.trim()) {
-            errors.contact_person = "Contact person is required.";
-        }
-
-        if (!form.phone.trim()) {
-            errors.phone = "Phone is required.";
-        }
-
-        if (!form.email.trim()) {
-            errors.email = "Email is required.";
-        }
-
-        if (!form.gst_number.trim()) {
-            errors.gst_number = "GST number is required.";
-        }
-
-        if (!form.address.trim()) {
-            errors.address = "Address is required.";
-        }
-
-        if (!form.payment_terms.trim()) {
-            errors.payment_terms = "Payment terms is required.";
-        }
+                errors[name] = `${field?.label || name} is required.`;
+            }
+        });
 
         if (
             form.email.trim() &&
@@ -166,6 +195,7 @@ function SupplierFormDialog({
         return Object.keys(errors).length === 0;
     };
 
+    // Submit form
     const handleSubmit = async (event) => {
         event.preventDefault();
 
@@ -175,10 +205,12 @@ function SupplierFormDialog({
         setError("");
 
         const payload = Object.fromEntries(
-            Object.entries(form).map(([key, value]) => [
-                key,
-                value.trim(),
-            ])
+            Object.entries(form)
+                .filter(([key]) => !(isEdit && key === "supplier_code"))
+                .map(([key, value]) => [
+                    key,
+                    String(value).trim(),
+                ])
         );
 
         try {
@@ -198,15 +230,23 @@ function SupplierFormDialog({
                 "Unable to save supplier. Please try again."
             );
 
+            // Handle field-level validation errors from API
             if (responseData && typeof responseData === "object") {
+                const apiErrors = {};
+
+                Object.entries(responseData).forEach(([key, value]) => {
+                    if (key in initialForm) {
+                        apiErrors[key] = Array.isArray(value)
+                            ? value.join(" ")
+                            : typeof value === "string"
+                                ? value
+                                : "";
+                    }
+                });
+
                 setFieldErrors((previous) => ({
                     ...previous,
-                    ...Object.fromEntries(
-                        Object.entries(responseData).filter(
-                            ([key, value]) =>
-                                key in initialForm && typeof value === "string"
-                        )
-                    ),
+                    ...apiErrors,
                 }));
             }
         } finally {
@@ -223,14 +263,48 @@ function SupplierFormDialog({
         onClose?.();
     };
 
+    // Reusable text field
+    const renderField = (field) => (
+        <Grid
+            key={field.name}
+            size={{
+                xs: 12,
+                sm: field.fullWidth ? 12 : 6,
+            }}
+        >
+            <TextField
+                fullWidth
+                required
+                size="small"
+                label={field.label}
+                name={field.name}
+                type={field.type || "text"}
+                value={form[field.name]}
+                onChange={handleChange}
+                error={Boolean(fieldErrors[field.name])}
+                helperText={fieldErrors[field.name] || " "}
+                multiline={Boolean(field.multiline)}
+                minRows={field.multiline ? 2 : undefined}
+                disabled={loading}
+                slotProps={{
+                    input: {
+                        readOnly: field.createOnly && isEdit,
+                    },
+                }}
+            />
+        </Grid>
+    );
+
     return (
         <Dialog
             open={open}
             onClose={handleClose}
             fullWidth
             maxWidth="md"
+            scroll="paper"
         >
             <Box component="form" onSubmit={handleSubmit}>
+                {/* Dialog Header */}
                 <DialogTitle sx={{ pb: 2 }}>
                     <Stack
                         direction="row"
@@ -238,7 +312,7 @@ function SupplierFormDialog({
                         justifyContent="space-between"
                     >
                         <Box>
-                            <Typography fontWeight={800} fontSize={19}>
+                            <Typography fontWeight={800} fontSize={18}>
                                 {isEdit ? "Edit Supplier" : "Add New Supplier"}
                             </Typography>
 
@@ -265,145 +339,169 @@ function SupplierFormDialog({
 
                 <Divider />
 
+                {/* Dialog Content */}
                 <DialogContent sx={{ py: 3 }}>
-                    <Stack spacing={2.5}>
+                    <Stack spacing={3}>
                         {error && (
-                            <Alert severity="error">
+                            <Alert
+                                severity="error"
+                                onClose={() => setError("")}
+                            >
                                 {error}
                             </Alert>
                         )}
 
-                        {isEdit && loading && !form.supplier_name ? (
-                            <Typography color="text.secondary">
-                                Loading supplier details...
-                            </Typography>
-                        ) : (
-                            <>
-                                <Stack direction="row" spacing={1.5} alignItems="center">
-                                    <BusinessRoundedIcon color="primary" />
+                        {/* Basic Information */}
+                        <Box>
+                            <Stack
+                                direction="row"
+                                spacing={1.25}
+                                alignItems="center"
+                                mb={2}
+                            >
+                                <BusinessRoundedIcon
+                                    color="primary"
+                                    fontSize="small"
+                                />
 
-                                    <Box>
-                                        <Typography fontWeight={700} fontSize={14}>
-                                            Supplier Information
-                                        </Typography>
+                                <Box>
+                                    <Typography fontWeight={700} fontSize={14}>
+                                        Basic Information
+                                    </Typography>
 
-                                        <Typography variant="caption" color="text.secondary">
-                                            Basic supplier details
-                                        </Typography>
-                                    </Box>
-                                </Stack>
+                                    <Typography
+                                        variant="caption"
+                                        color="text.secondary"
+                                    >
+                                        Basic supplier identification details
+                                    </Typography>
+                                </Box>
+                            </Stack>
 
-                                <Grid container spacing={2}>
-                                    <Grid size={{ xs: 12, sm: 6 }}>
-                                        <TextField
-                                            fullWidth
-                                            required
-                                            label="Supplier Code"
-                                            name="supplier_code"
-                                            value={form.supplier_code}
-                                            onChange={handleChange}
-                                            error={Boolean(fieldErrors.supplier_code)}
-                                            helperText={fieldErrors.supplier_code}
-                                        />
-                                    </Grid>
-
-                                    <Grid size={{ xs: 12, sm: 6 }}>
-                                        <TextField
-                                            fullWidth
-                                            required
-                                            label="Supplier Name"
-                                            name="supplier_name"
-                                            value={form.supplier_name}
-                                            onChange={handleChange}
-                                            error={Boolean(fieldErrors.supplier_name)}
-                                            helperText={fieldErrors.supplier_name}
-                                        />
-                                    </Grid>
-
-                                    <Grid size={{ xs: 12, sm: 6 }}>
-                                        <TextField
-                                            fullWidth
-                                            required
-                                            label="Contact Person"
-                                            name="contact_person"
-                                            value={form.contact_person}
-                                            onChange={handleChange}
-                                        />
-                                    </Grid>
-
-                                    <Grid size={{ xs: 12, sm: 6 }}>
-                                        <TextField
-                                            fullWidth
-                                            required
-                                            label="Phone"
-                                            name="phone"
-                                            value={form.phone}
-                                            onChange={handleChange}
-                                        />
-                                    </Grid>
-
-                                    <Grid size={{ xs: 12, sm: 6 }}>
-                                        <TextField
-                                            fullWidth
-                                            required
-                                            label="Email"
-                                            name="email"
-                                            type="email"
-                                            value={form.email}
-                                            onChange={handleChange}
-                                            error={Boolean(fieldErrors.email)}
-                                            helperText={fieldErrors.email}
-                                        />
-                                    </Grid>
-
-                                    <Grid size={{ xs: 12, sm: 6 }}>
-                                        <TextField
-                                            fullWidth
-                                            required
-                                            label="GST Number"
-                                            name="gst_number"
-                                            value={form.gst_number}
-                                            onChange={handleChange}
-                                        />
-                                    </Grid>
-
-                                    <Grid size={{ xs: 12 }}>
-                                        <TextField
-                                            fullWidth
-                                            required
-                                            label="Address"
-                                            name="address"
-                                            value={form.address}
-                                            onChange={handleChange}
-                                            multiline
-                                            minRows={2}
-                                        />
-                                    </Grid>
-
-                                    <Grid size={{ xs: 12 }}>
-                                        <TextField
-                                            fullWidth
-                                            required
-                                            label="Payment Terms"
-                                            name="payment_terms"
-                                            value={form.payment_terms}
-                                            onChange={handleChange}
-                                            placeholder="e.g. 30 Days"
-                                        />
-                                    </Grid>
+                            <Grid container spacing={2} sx={{ mt: "10px" }}>
+                                <Grid size={{ xs: 12, sm: 6 }}>
+                                    <TextField
+                                        fullWidth
+                                        required
+                                        size="small"
+                                        label="Supplier Code"
+                                        name="supplier_code"
+                                        value={form.supplier_code}
+                                        onChange={handleChange}
+                                        error={Boolean(fieldErrors.supplier_code)}
+                                        helperText={
+                                            fieldErrors.supplier_code ||
+                                            (isEdit
+                                                ? "Supplier code cannot be changed."
+                                                : " ")
+                                        }
+                                        disabled={loading}
+                                        slotProps={{
+                                            input: {
+                                                readOnly: isEdit,
+                                            },
+                                        }}
+                                    />
                                 </Grid>
-                            </>
-                        )}
+
+                                <Grid size={{ xs: 12, sm: 6 }}>
+                                    <TextField
+                                        fullWidth
+                                        required
+                                        size="small"
+                                        label="Supplier Name"
+                                        name="supplier_name"
+                                        value={form.supplier_name}
+                                        onChange={handleChange}
+                                        error={Boolean(fieldErrors.supplier_name)}
+                                        helperText={fieldErrors.supplier_name || " "}
+                                        disabled={loading}
+                                    />
+                                </Grid>
+
+                                <Grid size={{ xs: 12, sm: 6 }}>
+                                    <TextField
+                                        select
+                                        fullWidth
+                                        required
+                                        size="small"
+                                        label="Vendor Type"
+                                        name="vendor_type"
+                                        value={form.vendor_type}
+                                        onChange={handleChange}
+                                        error={Boolean(fieldErrors.vendor_type)}
+                                        helperText={fieldErrors.vendor_type || " "}
+                                        disabled={loading}
+                                    >
+                                        <MenuItem value="LISTED">
+                                            Listed
+                                        </MenuItem>
+
+                                        <MenuItem value="UNLISTED">
+                                            Unlisted
+                                        </MenuItem>
+                                    </TextField>
+                                </Grid>
+                            </Grid>
+                        </Box>
+
+                        <Divider />
+
+                        {/* Contact Information */}
+                        {fieldGroups.slice(1).map((group) => {
+                            const SectionIcon = group.icon;
+
+                            return (
+                                <Box key={group.title}>
+                                    <Stack
+                                        direction="row"
+                                        spacing={1.25}
+                                        alignItems="center"
+                                        mb={2}
+                                    >
+                                        <SectionIcon
+                                            color="primary"
+                                            fontSize="small"
+                                        />
+
+                                        <Box>
+                                            <Typography
+                                                fontWeight={700}
+                                                fontSize={14}
+                                            >
+                                                {group.title}
+                                            </Typography>
+
+                                            <Typography
+                                                variant="caption"
+                                                color="text.secondary"
+                                            >
+                                                {group.subtitle}
+                                            </Typography>
+                                        </Box>
+                                    </Stack>
+
+                                    <Grid container spacing={2}>
+                                        {group.fields.map(renderField)}
+                                    </Grid>
+                                </Box>
+                            );
+                        })}
                     </Stack>
                 </DialogContent>
 
                 <Divider />
 
+                {/* Dialog Actions */}
                 <DialogActions sx={{ px: 3, py: 2 }}>
                     <Button
                         onClick={handleClose}
                         color="inherit"
                         disabled={loading}
+                        sx={{
+                            textTransform: "none",
+                            fontWeight: 600,
+                        }}
                     >
                         Cancel
                     </Button>
@@ -411,7 +509,7 @@ function SupplierFormDialog({
                     <Button
                         type="submit"
                         variant="contained"
-                        disabled={loading || (isEdit && !form.supplier_name)}
+                        disabled={loading}
                         sx={{
                             minWidth: 140,
                             borderRadius: 2,
@@ -423,7 +521,7 @@ function SupplierFormDialog({
                             ? "Saving..."
                             : isEdit
                                 ? "Save Changes"
-                                : "Create"}
+                                : "Create Supplier"}
                     </Button>
                 </DialogActions>
             </Box>

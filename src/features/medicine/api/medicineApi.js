@@ -1,4 +1,3 @@
-
 import api from "../../../services/api/axios";
 
 // Get all medicines
@@ -17,8 +16,8 @@ export const getMedicineById = (id) =>
 export const patchMedicine = (id, data) =>
     api.patch(`/medicines/${id}/`, data);
 
-// Activate or deactivate a medicine
-export const updateMedicineStatus = (id, isActive) =>
+// Deactivate a medicine
+export const deactivateMedicine = (id) =>
     api.patch(`/medicines/${id}/status/`, {
-        is_active: isActive,
+        is_active: false,
     });

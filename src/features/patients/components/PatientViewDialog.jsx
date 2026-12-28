@@ -29,7 +29,7 @@ import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import ContactPhoneRoundedIcon from "@mui/icons-material/ContactPhoneRounded";
 
-import { getPatientById } from "../api/patientsApi";
+import { getPatientById, getPatientAuditHistory } from "../api/patientsApi";
 
 import {
   getPatientContacts,
@@ -48,6 +48,7 @@ import PatientAddressDialog from "./PatientAddressDialog";
 import PatientIdentifierDialog from "./PatientIdentifierDialog";
 
 import { formatDate } from "../../../services/utils/formatters";
+import PatientAuditHistory from "./PatientAuditHistory";
 
 // -----------------------------------------------------------------------------
 // Helpers
@@ -251,6 +252,16 @@ function PatientViewDialog({ open, patientId, onClose }) {
   const [selectedIdentifier, setSelectedIdentifier] = useState(null);
   const [identifierActionError, setIdentifierActionError] = useState("");
 
+  // Audit history
+  const [auditHistory, setAuditHistory] = useState([]);
+  const [auditCount, setAuditCount] = useState(0);
+  const [auditNext, setAuditNext] = useState(null);
+
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditLoadingMore, setAuditLoadingMore] = useState(false);
+  const [auditError, setAuditError] = useState("");
+  const [auditLoaded, setAuditLoaded] = useState(false);
+
   // ---------------------------------------------------------------------------
   // Load patient profile
   // ---------------------------------------------------------------------------
@@ -309,6 +320,82 @@ function PatientViewDialog({ open, patientId, onClose }) {
   }, [open, patientId, loadPatientProfile]);
 
   // ---------------------------------------------------------------------------
+  // Audit history
+  // ---------------------------------------------------------------------------
+
+  const loadAuditHistory = useCallback(async () => {
+    if (!patientId) return;
+
+    setAuditLoading(true);
+    setAuditError("");
+
+    try {
+      const response = await getPatientAuditHistory(patientId);
+
+      const data = response?.data?.data;
+
+      const results = Array.isArray(data?.results)
+        ? data.results
+        : Array.isArray(data)
+          ? data
+          : [];
+
+      setAuditHistory(results);
+      setAuditCount(data?.count ?? results.length);
+      setAuditNext(data?.next ?? null);
+      setAuditLoaded(true);
+    } catch (err) {
+      setAuditError(
+        getErrorMessage(err, "Unable to load patient audit history.")
+      );
+    } finally {
+      setAuditLoading(false);
+    }
+  }, [patientId]);
+
+  const loadMoreAuditHistory = async () => {
+    if (!auditNext || auditLoadingMore) return;
+
+    try {
+      setAuditLoadingMore(true);
+
+      const response = await getPatientAuditHistoryPage(auditNext);
+      const data = response?.data?.data;
+
+      const results = Array.isArray(data?.results)
+        ? data.results
+        : [];
+
+      setAuditHistory((previous) => [...previous, ...results]);
+      setAuditNext(data?.next ?? null);
+      setAuditCount(data?.count ?? auditCount);
+    } catch (err) {
+      setAuditError(
+        getErrorMessage(err, "Unable to load more audit history.")
+      );
+    } finally {
+      setAuditLoadingMore(false);
+    }
+  };
+
+  useEffect(() => {
+    if (
+      !open ||
+      !patientId ||
+      auditLoaded
+    ) {
+      return;
+    }
+
+    loadAuditHistory();
+  }, [
+    open,
+    patientId,
+    auditLoaded,
+    loadAuditHistory,
+  ]);
+
+  // ---------------------------------------------------------------------------
   // Reset state when the dialog closes
   // ---------------------------------------------------------------------------
 
@@ -334,6 +421,14 @@ function PatientViewDialog({ open, patientId, onClose }) {
     setIdentifierDialogOpen(false);
     setSelectedIdentifier(null);
     setIdentifierActionError("");
+
+    setAuditHistory([]);
+    setAuditCount(0);
+    setAuditNext(null);
+    setAuditLoading(false);
+    setAuditLoadingMore(false);
+    setAuditError("");
+    setAuditLoaded(false);
   }, [open]);
 
   // ---------------------------------------------------------------------------
@@ -482,7 +577,7 @@ function PatientViewDialog({ open, patientId, onClose }) {
                 Patient Profile
               </Typography>
 
-              
+
             </Box>
 
             <IconButton
@@ -634,6 +729,7 @@ function PatientViewDialog({ open, patientId, onClose }) {
                 <Tab label={`Contacts (${activeContacts.length})`} />
                 <Tab label={`Addresses (${activeAddresses.length})`} />
                 <Tab label={`Identifiers (${activeIdentifiers.length})`} />
+                <Tab label={`Audit History (${auditCount})`} />
               </Tabs>
 
               {/* ===========================================================
@@ -732,7 +828,7 @@ function PatientViewDialog({ open, patientId, onClose }) {
                       />
                     </FormSection>
 
-                    
+
                   </Stack>
                 </Box>
               )}
@@ -772,125 +868,125 @@ function PatientViewDialog({ open, patientId, onClose }) {
                       No active contacts have been added for this patient.
                     </Alert>
                   ) : (
-                   
-activeContacts.map((contact) => (
-  <Paper
-    key={contact.id}
-    variant="outlined"
-    sx={{
-      px: { xs: 1.5, sm: 2.5 },
-      py: 2,
-      borderRadius: 2,
-      borderColor: "#dbe3ed",
-      boxShadow: "none",
-      bgcolor: "#fff",
-    }}
-  >
-    <Stack
-      direction="row"
-      alignItems="center"
-      spacing={2}
-    >
-      {/* Contact icon */}
-      <Box
-        sx={{
-          width: 40,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
-          color: "#475569",
-        }}
-      >
-        <ContactPhoneRoundedIcon sx={{ fontSize: 20 }} />
-      </Box>
 
-      {/* Contact information */}
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography
-          sx={{
-            fontSize: 14,
-            fontWeight: 700,
-            color: "#172b4d",
-          }}
-        >
-          {{
-            PRIMARY_MOBILE: "Primary Mobile",
-            ALTERNATE_MOBILE: "Alternate Mobile",
-            GUARDIAN: "Guardian",
-          }[contact.contact_type] || contact.contact_type?.replaceAll("_", " ") || "Contact"}
-        </Typography>
+                    activeContacts.map((contact) => (
+                      <Paper
+                        key={contact.id}
+                        variant="outlined"
+                        sx={{
+                          px: { xs: 1.5, sm: 2.5 },
+                          py: 2,
+                          borderRadius: 2,
+                          borderColor: "#dbe3ed",
+                          boxShadow: "none",
+                          bgcolor: "#fff",
+                        }}
+                      >
+                        <Stack
+                          direction="row"
+                          alignItems="center"
+                          spacing={2}
+                        >
+                          {/* Contact icon */}
+                          <Box
+                            sx={{
+                              width: 40,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              flexShrink: 0,
+                              color: "#475569",
+                            }}
+                          >
+                            <ContactPhoneRoundedIcon sx={{ fontSize: 20 }} />
+                          </Box>
 
-        <Typography
-          sx={{
-            fontSize: 13,
-            color: "#334155",
-            mt: 0.5,
-            overflowWrap: "anywhere",
-          }}
-        >
-          {contact.contact_value || "—"}
-        </Typography>
+                          {/* Contact information */}
+                          <Box sx={{ flex: 1, minWidth: 0 }}>
+                            <Typography
+                              sx={{
+                                fontSize: 14,
+                                fontWeight: 700,
+                                color: "#172b4d",
+                              }}
+                            >
+                              {{
+                                PRIMARY_MOBILE: "Primary Mobile",
+                                ALTERNATE_MOBILE: "Alternate Mobile",
+                                GUARDIAN: "Guardian",
+                              }[contact.contact_type] || contact.contact_type?.replaceAll("_", " ") || "Contact"}
+                            </Typography>
 
-        <Typography
-          sx={{
-            fontSize: 12,
-            color: "#64748b",
-            mt: 0.25,
-          }}
-        >
-          Contact person · {contact.relationship || contact.contact_name || "—"}
-        </Typography>
-      </Box>
+                            <Typography
+                              sx={{
+                                fontSize: 13,
+                                color: "#334155",
+                                mt: 0.5,
+                                overflowWrap: "anywhere",
+                              }}
+                            >
+                              {contact.contact_value || "—"}
+                            </Typography>
 
-      {/* Edit and Delete on the right */}
-      <Stack
-        direction="row"
-        alignItems="center"
-        spacing={{ xs: 0, sm: 1 }}
-        sx={{ flexShrink: 0 }}
-      >
-        <Button
-          size="small"
-          startIcon={<EditRoundedIcon />}
-          onClick={() => openEditContact(contact)}
-          sx={{
-            minWidth: 0,
-            px: { xs: 0.5, sm: 1 },
-            color: "#64748b",
-            fontSize: 13,
-            fontWeight: 600,
-            textTransform: "none",
-            "& .MuiButton-startIcon": {
-              mr: 0.5,
-            },
-          }}
-        >
-          Edit
-        </Button>
+                            <Typography
+                              sx={{
+                                fontSize: 12,
+                                color: "#64748b",
+                                mt: 0.25,
+                              }}
+                            >
+                              Contact person · {contact.relationship || contact.contact_name || "—"}
+                            </Typography>
+                          </Box>
 
-        <Button
-          size="small"
-          startIcon={<DeleteOutlineRoundedIcon />}
-          onClick={() => handleDeactivateContact(contact.id)}
-          sx={{
-            minWidth: 0,
-            px: { xs: 0.5, sm: 1 },
-            color: "#ef4444",
-            fontSize: 13,
-            fontWeight: 600,
-            textTransform: "none",
-            "& .MuiButton-startIcon": {
-              mr: 0.5,
-            },
-          }}
-        >
-          Delete
-        </Button>
-      </Stack>
-    </Stack>
-  </Paper>
-))
+                          {/* Edit and Delete on the right */}
+                          <Stack
+                            direction="row"
+                            alignItems="center"
+                            spacing={{ xs: 0, sm: 1 }}
+                            sx={{ flexShrink: 0 }}
+                          >
+                            <Button
+                              size="small"
+                              startIcon={<EditRoundedIcon />}
+                              onClick={() => openEditContact(contact)}
+                              sx={{
+                                minWidth: 0,
+                                px: { xs: 0.5, sm: 1 },
+                                color: "#64748b",
+                                fontSize: 13,
+                                fontWeight: 600,
+                                textTransform: "none",
+                                "& .MuiButton-startIcon": {
+                                  mr: 0.5,
+                                },
+                              }}
+                            >
+                              Edit
+                            </Button>
+
+                            <Button
+                              size="small"
+                              startIcon={<DeleteOutlineRoundedIcon />}
+                              onClick={() => handleDeactivateContact(contact.id)}
+                              sx={{
+                                minWidth: 0,
+                                px: { xs: 0.5, sm: 1 },
+                                color: "#ef4444",
+                                fontSize: 13,
+                                fontWeight: 600,
+                                textTransform: "none",
+                                "& .MuiButton-startIcon": {
+                                  mr: 0.5,
+                                },
+                              }}
+                            >
+                              Delete
+                            </Button>
+                          </Stack>
+                        </Stack>
+                      </Paper>
+                    ))
 
                   )}
                 </Stack>
@@ -931,135 +1027,135 @@ activeContacts.map((contact) => (
                       No active addresses have been added for this patient.
                     </Alert>
                   ) : (
-                    
-activeAddresses.map((address) => (
-  <Paper
-    key={address.id}
-    variant="outlined"
-    sx={{
-      px: { xs: 1.5, sm: 2.5 },
-      py: 2,
-      borderRadius: 2,
-      borderColor: "#dbe3ed",
-      boxShadow: "none",
-      bgcolor: "#fff",
-    }}
-  >
-    <Stack
-      direction="row"
-      alignItems="center"
-      spacing={2}
-    >
-      {/* Address icon */}
-      <Box
-        sx={{
-          width: 40,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
-          color: "#475569",
-        }}
-      >
-        <PersonOutlineRoundedIcon sx={{ fontSize: 21 }} />
-      </Box>
 
-      {/* Address details */}
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography
-          sx={{
-            fontSize: 14,
-            fontWeight: 700,
-            color: "#172b4d",
-          }}
-        >
-          {address.address_type || "Address"}
-        </Typography>
+                    activeAddresses.map((address) => (
+                      <Paper
+                        key={address.id}
+                        variant="outlined"
+                        sx={{
+                          px: { xs: 1.5, sm: 2.5 },
+                          py: 2,
+                          borderRadius: 2,
+                          borderColor: "#dbe3ed",
+                          boxShadow: "none",
+                          bgcolor: "#fff",
+                        }}
+                      >
+                        <Stack
+                          direction="row"
+                          alignItems="center"
+                          spacing={2}
+                        >
+                          {/* Address icon */}
+                          <Box
+                            sx={{
+                              width: 40,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              flexShrink: 0,
+                              color: "#475569",
+                            }}
+                          >
+                            <PersonOutlineRoundedIcon sx={{ fontSize: 21 }} />
+                          </Box>
 
-        <Typography
-          sx={{
-            fontSize: 13,
-            color: "#334155",
-            mt: 0.5,
-            overflowWrap: "anywhere",
-          }}
-        >
-          {[
-            address.address_line1,
-            address.address_line2,
-          ]
-            .filter(Boolean)
-            .join(", ") || "—"}
-        </Typography>
+                          {/* Address details */}
+                          <Box sx={{ flex: 1, minWidth: 0 }}>
+                            <Typography
+                              sx={{
+                                fontSize: 14,
+                                fontWeight: 700,
+                                color: "#172b4d",
+                              }}
+                            >
+                              {address.address_type || "Address"}
+                            </Typography>
 
-        <Typography
-          sx={{
-            fontSize: 12,
-            color: "#64748b",
-            mt: 0.25,
-            overflowWrap: "anywhere",
-          }}
-        >
-          {[
-            address.city,
-            address.district,
-            address.state,
-            address.postal_code,
-            address.country,
-          ]
-            .filter(Boolean)
-            .join(", ") || "No additional details"}
-        </Typography>
-      </Box>
+                            <Typography
+                              sx={{
+                                fontSize: 13,
+                                color: "#334155",
+                                mt: 0.5,
+                                overflowWrap: "anywhere",
+                              }}
+                            >
+                              {[
+                                address.address_line1,
+                                address.address_line2,
+                              ]
+                                .filter(Boolean)
+                                .join(", ") || "—"}
+                            </Typography>
 
-      {/* Actions on the right */}
-      <Stack
-        direction="row"
-        alignItems="center"
-        spacing={{ xs: 0, sm: 1 }}
-        sx={{ flexShrink: 0 }}
-      >
-        <Button
-          size="small"
-          startIcon={<EditRoundedIcon />}
-          onClick={() => openEditAddress(address)}
-          sx={{
-            minWidth: 0,
-            px: { xs: 0.5, sm: 1 },
-            color: "#64748b",
-            fontSize: 13,
-            fontWeight: 600,
-            textTransform: "none",
-            "& .MuiButton-startIcon": {
-              mr: 0.5,
-            },
-          }}
-        >
-          Edit
-        </Button>
+                            <Typography
+                              sx={{
+                                fontSize: 12,
+                                color: "#64748b",
+                                mt: 0.25,
+                                overflowWrap: "anywhere",
+                              }}
+                            >
+                              {[
+                                address.city,
+                                address.district,
+                                address.state,
+                                address.postal_code,
+                                address.country,
+                              ]
+                                .filter(Boolean)
+                                .join(", ") || "No additional details"}
+                            </Typography>
+                          </Box>
 
-        <Button
-          size="small"
-          startIcon={<DeleteOutlineRoundedIcon />}
-          onClick={() => handleDeactivateAddress(address.id)}
-          sx={{
-            minWidth: 0,
-            px: { xs: 0.5, sm: 1 },
-            color: "#ef4444",
-            fontSize: 13,
-            fontWeight: 600,
-            textTransform: "none",
-            "& .MuiButton-startIcon": {
-              mr: 0.5,
-            },
-          }}
-        >
-          Delete
-        </Button>
-      </Stack>
-    </Stack>
-  </Paper>
-))
+                          {/* Actions on the right */}
+                          <Stack
+                            direction="row"
+                            alignItems="center"
+                            spacing={{ xs: 0, sm: 1 }}
+                            sx={{ flexShrink: 0 }}
+                          >
+                            <Button
+                              size="small"
+                              startIcon={<EditRoundedIcon />}
+                              onClick={() => openEditAddress(address)}
+                              sx={{
+                                minWidth: 0,
+                                px: { xs: 0.5, sm: 1 },
+                                color: "#64748b",
+                                fontSize: 13,
+                                fontWeight: 600,
+                                textTransform: "none",
+                                "& .MuiButton-startIcon": {
+                                  mr: 0.5,
+                                },
+                              }}
+                            >
+                              Edit
+                            </Button>
+
+                            <Button
+                              size="small"
+                              startIcon={<DeleteOutlineRoundedIcon />}
+                              onClick={() => handleDeactivateAddress(address.id)}
+                              sx={{
+                                minWidth: 0,
+                                px: { xs: 0.5, sm: 1 },
+                                color: "#ef4444",
+                                fontSize: 13,
+                                fontWeight: 600,
+                                textTransform: "none",
+                                "& .MuiButton-startIcon": {
+                                  mr: 0.5,
+                                },
+                              }}
+                            >
+                              Delete
+                            </Button>
+                          </Stack>
+                        </Stack>
+                      </Paper>
+                    ))
 
                   )}
                 </Stack>
@@ -1100,116 +1196,140 @@ activeAddresses.map((address) => (
                   {activeIdentifiers.length === 0 ? (
                     <EmptyState message="No identifiers have been added for this patient." />
                   ) : (
-                    
-activeIdentifiers.map((identifier) => {
-  const identifierLabel = {
-    UHID: "UHID",
-    AADHAAR: "Aadhaar",
-    PAN: "PAN",
-    VOTER_ID: "Voter ID",
-    PASSPORT: "Passport",
-  }[identifier.identifier_subtype] ||
-    identifier.identifier_subtype ||
-    identifier.identifier_type ||
-    "Identifier";
 
-  const isUHID = identifier.identifier_type === "UHID";
+                    activeIdentifiers.map((identifier) => {
+                      const identifierLabel = {
+                        UHID: "UHID",
+                        AADHAAR: "Aadhaar",
+                        PAN: "PAN",
+                        VOTER_ID: "Voter ID",
+                        PASSPORT: "Passport",
+                      }[identifier.identifier_subtype] ||
+                        identifier.identifier_subtype ||
+                        identifier.identifier_type ||
+                        "Identifier";
 
-  return (
-    <Paper
-      key={identifier.id}
-      variant="outlined"
-      sx={{
-        px: { xs: 1.5, sm: 2.5 },
-        py: 2,
-        borderRadius: 2,
-        borderColor: "#dbe3ed",
-        boxShadow: "none",
-        bgcolor: "#fff",
-      }}
-    >
-      <Stack
-        direction="row"
-        alignItems="center"
-        spacing={2}
-      >
-        {/* Identifier icon */}
-        <Box
-          sx={{
-            width: 40,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-            color: "#475569",
-          }}
-        >
-          <PersonOutlineRoundedIcon sx={{ fontSize: 21 }} />
-        </Box>
+                      const isUHID = identifier.identifier_type === "UHID";
 
-        {/* Identifier details */}
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography
-            sx={{
-              fontSize: 14,
-              fontWeight: 700,
-              color: "#172b4d",
-            }}
-          >
-            {identifierLabel}
-          </Typography>
+                      return (
+                        <Paper
+                          key={identifier.id}
+                          variant="outlined"
+                          sx={{
+                            px: { xs: 1.5, sm: 2.5 },
+                            py: 2,
+                            borderRadius: 2,
+                            borderColor: "#dbe3ed",
+                            boxShadow: "none",
+                            bgcolor: "#fff",
+                          }}
+                        >
+                          <Stack
+                            direction="row"
+                            alignItems="center"
+                            spacing={2}
+                          >
+                            {/* Identifier icon */}
+                            <Box
+                              sx={{
+                                width: 40,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                flexShrink: 0,
+                                color: "#475569",
+                              }}
+                            >
+                              <PersonOutlineRoundedIcon sx={{ fontSize: 21 }} />
+                            </Box>
 
-          <Typography
-            sx={{
-              fontSize: 13,
-              color: "#334155",
-              mt: 0.5,
-              overflowWrap: "anywhere",
-            }}
-          >
-            {identifier.identifier_value || "—"}
-          </Typography>
+                            {/* Identifier details */}
+                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                              <Typography
+                                sx={{
+                                  fontSize: 14,
+                                  fontWeight: 700,
+                                  color: "#172b4d",
+                                }}
+                              >
+                                {identifierLabel}
+                              </Typography>
 
-          <Typography
-            sx={{
-              fontSize: 12,
-              color: "#64748b",
-              mt: 0.25,
-            }}
-          >
-            Identifier type · {identifier.identifier_type || "—"}
-          </Typography>
-        </Box>
+                              <Typography
+                                sx={{
+                                  fontSize: 13,
+                                  color: "#334155",
+                                  mt: 0.5,
+                                  overflowWrap: "anywhere",
+                                }}
+                              >
+                                {identifier.identifier_value || "—"}
+                              </Typography>
 
-        {/* Edit button on the right */}
-        {!isUHID && (
-          <Button
-            size="small"
-            startIcon={<EditRoundedIcon />}
-            onClick={() => handleEditIdentifier(identifier)}
-            sx={{
-              flexShrink: 0,
-              minWidth: 0,
-              px: { xs: 0.5, sm: 1 },
-              color: "#64748b",
-              fontSize: 13,
-              fontWeight: 600,
-              textTransform: "none",
-              "& .MuiButton-startIcon": {
-                mr: 0.5,
-              },
-            }}
-          >
-            Edit
-          </Button>
-        )}
-      </Stack>
-    </Paper>
-  );
-})
+                              <Typography
+                                sx={{
+                                  fontSize: 12,
+                                  color: "#64748b",
+                                  mt: 0.25,
+                                }}
+                              >
+                                Identifier type · {identifier.identifier_type || "—"}
+                              </Typography>
+                            </Box>
+
+                            {/* Edit button on the right */}
+                            {!isUHID && (
+                              <Button
+                                size="small"
+                                startIcon={<EditRoundedIcon />}
+                                onClick={() => handleEditIdentifier(identifier)}
+                                sx={{
+                                  flexShrink: 0,
+                                  minWidth: 0,
+                                  px: { xs: 0.5, sm: 1 },
+                                  color: "#64748b",
+                                  fontSize: 13,
+                                  fontWeight: 600,
+                                  textTransform: "none",
+                                  "& .MuiButton-startIcon": {
+                                    mr: 0.5,
+                                  },
+                                }}
+                              >
+                                Edit
+                              </Button>
+                            )}
+                          </Stack>
+                        </Paper>
+                      );
+                    })
 
                   )}
                 </Stack>
+              )}
+
+              {/* ===========================================================
+                  AUDIT HISTORY
+                =========================================================== */}
+
+              {activeTab === 4 && (
+                <Box
+                  sx={{
+                    p: { xs: 0, sm: 1 },
+                    bgcolor: "#f8fafc",
+                    borderRadius: 2,
+                  }}
+                >
+                  <PatientAuditHistory
+                    history={auditHistory}
+                    count={auditCount}
+                    loading={auditLoading}
+                    error={auditError}
+                    onLoadMore={loadMoreAuditHistory}
+                    hasMore={Boolean(auditNext)}
+                    loadingMore={auditLoadingMore}
+                  />
+                </Box>
               )}
             </Stack>
           ) : (

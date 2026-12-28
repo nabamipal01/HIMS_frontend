@@ -22,6 +22,12 @@ import LocalHospitalRoundedIcon from "@mui/icons-material/LocalHospitalRounded";
 
 import { formatDate } from "../../../services/utils/formatters";
 
+const bodyCellSx = {
+    py: 1.8,
+    borderBottom: "1px solid #f1f5f9",
+    color: "#334155",
+};
+
 function PatientTable({ patients = [], onView, onEdit }) {
     return (
         <Box>
@@ -46,7 +52,6 @@ function PatientTable({ patients = [], onView, onEdit }) {
                             <TableCell>Blood Group</TableCell>
                             <TableCell>Registration Type</TableCell>
                             <TableCell>Registered On</TableCell>
-                            <TableCell>Status</TableCell>
                             <TableCell align="center">Action</TableCell>
                         </TableRow>
                     </TableHead>
@@ -65,7 +70,7 @@ function PatientTable({ patients = [], onView, onEdit }) {
                                     }}
                                 >
                                     {/* Patient information */}
-                                    <TableCell>
+                                    <TableCell sx={{ ...bodyCellSx, verticalAlign: "middle" }}>
                                         <Stack
                                             direction="row"
                                             spacing={1.5}
@@ -79,6 +84,7 @@ function PatientTable({ patients = [], onView, onEdit }) {
                                                     height: 42,
                                                     bgcolor: "primary.light",
                                                     color: "primary.dark",
+                                                    flexShrink: 0,
                                                 }}
                                             >
                                                 <PersonRoundedIcon />
@@ -87,6 +93,11 @@ function PatientTable({ patients = [], onView, onEdit }) {
                                             <Typography
                                                 fontWeight={700}
                                                 fontSize={13}
+                                                sx={{
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    lineHeight: 1.4,
+                                                }}
                                             >
                                                 {patient.full_name || "Unnamed Patient"}
                                             </Typography>
@@ -156,27 +167,6 @@ function PatientTable({ patients = [], onView, onEdit }) {
                                         <Typography fontSize={13}>
                                             {formatDate(patient.created_at)}
                                         </Typography>
-                                    </TableCell>
-
-                                    {/* Status */}
-                                    <TableCell>
-                                        <Chip
-                                            label={
-                                                patient.is_active
-                                                    ? "Active"
-                                                    : "Inactive"
-                                            }
-                                            size="small"
-                                            color={
-                                                patient.is_active
-                                                    ? "success"
-                                                    : "default"
-                                            }
-                                            sx={{
-                                                minWidth: 76,
-                                                fontWeight: 600,
-                                            }}
-                                        />
                                     </TableCell>
 
                                     {/* Actions */}

@@ -49,8 +49,8 @@ export const patchDoctor = (id, doctorData) => {
     return api.patch(`/doctors/${id}`, createDoctorFormData(doctorData));
 };
 
-// PATCH: Deactivate a doctor.
-export const deactivateDoctor = (id) => {
+// PATCH: Delete a doctor.
+export const deleteDoctor = (id) => {
     api.patch(`/doctors/${id}/status/`, {
         is_active: false,
     });

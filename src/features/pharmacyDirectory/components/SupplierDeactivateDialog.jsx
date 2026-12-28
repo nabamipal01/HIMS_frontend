@@ -1,12 +1,16 @@
 
 import {
+    Alert,
+    Box,
     Button,
     Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
+    Stack,
     Typography,
 } from "@mui/material";
+
 import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 
 const SupplierDeactivateDialog = ({
@@ -23,24 +27,50 @@ const SupplierDeactivateDialog = ({
             fullWidth
             maxWidth="xs"
         >
-            <DialogTitle>
-                <Typography fontWeight={700}>
+            <DialogTitle sx={{ pb: 1 }}>
+                <Typography fontWeight={700} fontSize={17}>
                     Deactivate Supplier
                 </Typography>
             </DialogTitle>
 
             <DialogContent>
-                <WarningAmberRoundedIcon
-                    color="warning"
-                    sx={{ fontSize: 42, mb: 1 }}
-                />
+                <Stack spacing={2}>
+                    <Box
+                        sx={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 2,
+                            bgcolor: "warning.50",
+                            color: "warning.main",
+                            display: "grid",
+                            placeItems: "center",
+                        }}
+                    >
+                        <WarningAmberRoundedIcon fontSize="medium" />
+                    </Box>
 
-                <Typography variant="body2" color="text.secondary">
-                    Are you sure you want to deactivate{" "}
-                    <strong>{supplier?.supplier_name || "this supplier"}</strong>?
-                    This supplier will no longer be available in the Pharmacy
-                    Directory.
-                </Typography>
+                    <Typography fontSize={13} color="text.secondary">
+                        Are you sure you want to deactivate this supplier?
+                        The supplier will no longer be available in the
+                        Pharmacy Directory.
+                    </Typography>
+
+                    {supplier && (
+                        <Alert severity="warning" icon={false}>
+                            <Typography fontSize={13} fontWeight={700}>
+                                {supplier.supplier_name || "Unnamed Supplier"}
+                            </Typography>
+
+                            <Typography
+                                fontSize={11}
+                                color="text.secondary"
+                                mt={0.3}
+                            >
+                                Supplier Code: {supplier.supplier_code || "—"}
+                            </Typography>
+                        </Alert>
+                    )}
+                </Stack>
             </DialogContent>
 
             <DialogActions sx={{ px: 3, pb: 2 }}>
@@ -48,6 +78,7 @@ const SupplierDeactivateDialog = ({
                     onClick={onClose}
                     color="inherit"
                     disabled={loading}
+                    sx={{ textTransform: "none" }}
                 >
                     Cancel
                 </Button>
@@ -57,6 +88,12 @@ const SupplierDeactivateDialog = ({
                     variant="contained"
                     color="error"
                     disabled={loading}
+                    sx={{
+                        minWidth: 110,
+                        borderRadius: 2,
+                        textTransform: "none",
+                        fontWeight: 600,
+                    }}
                 >
                     {loading ? "Deactivating..." : "Deactivate"}
                 </Button>

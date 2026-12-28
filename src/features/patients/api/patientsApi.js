@@ -28,3 +28,7 @@ export const patchPatient = (patientId, patientData) =>
 // Activate or deactivate a patient
 export const updatePatientStatus = (patientId, data) =>
     api.patch(`/patients/${patientId}/status/`, data);
+
+// Get audit history of a patient
+export const getPatientAuditHistory = (patientId, params = {}) =>
+    api.get(`/patients/${patientId}/audit-history/`, { params });

@@ -22,7 +22,6 @@ import {
   TableCell,
   TableContainer,
   TableHead,
-  TablePagination,
   TableRow,
   TextField,
   Tooltip,
@@ -57,8 +56,6 @@ export default function AllUsers() {
   const [actionLoading, setActionLoading] = useState(null);
 
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
 
   // Create
   const [createOpen, setCreateOpen] = useState(false);
@@ -132,16 +129,6 @@ export default function AllUsers() {
       ].some((v) => String(v ?? "").toLowerCase().includes(q))
     );
   }, [users, search]);
-
-  /* Pagination */
-  const paginated = useMemo(
-    () =>
-      filtered.slice(
-        page * rowsPerPage,
-        page * rowsPerPage + rowsPerPage
-      ),
-    [filtered, page, rowsPerPage]
-  );
 
   /* Create user */
   const handleCreate = async (e) => {
@@ -359,7 +346,6 @@ export default function AllUsers() {
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
-              setPage(0);
             }}
             slotProps={{
               input: {
@@ -440,7 +426,7 @@ export default function AllUsers() {
             <TableHead>
               <TableRow sx={{ bgcolor: "#f8fafc" }}>
                 {[
-                  "ID",
+                  "S.No.",
                   "Full Name",
                   "Email",
                   "Status",
@@ -463,7 +449,7 @@ export default function AllUsers() {
             </TableHead>
 
             <TableBody>
-              {paginated.length === 0 ? (
+              {filtered.length === 0 ? (
                 <TableRow>
                   <TableCell
                     colSpan={5}
@@ -479,7 +465,7 @@ export default function AllUsers() {
                   </TableCell>
                 </TableRow>
               ) : (
-                paginated.map((u) => (
+                filtered.map((u, index) => (
                   <TableRow
                     key={u.id}
                     hover
@@ -497,7 +483,7 @@ export default function AllUsers() {
                         fontWeight: 600,
                       }}
                     >
-                      {u.id}
+                      {index + 1}
                     </TableCell>
 
                     <TableCell>
@@ -647,28 +633,6 @@ export default function AllUsers() {
             </TableBody>
           </Table>
         </TableContainer>
-
-        <TablePagination
-          component="div"
-          count={filtered.length}
-          page={Math.min(
-            page,
-            Math.max(
-              0,
-              Math.ceil(filtered.length / rowsPerPage) - 1
-            )
-          )}
-          onPageChange={(_, p) => setPage(p)}
-          rowsPerPage={rowsPerPage}
-          onRowsPerPageChange={(e) => {
-            setRowsPerPage(Number(e.target.value));
-            setPage(0);
-          }}
-          rowsPerPageOptions={[5, 10, 25, 50]}
-          sx={{
-            borderTop: "1px solid #f1f5f9",
-          }}
-        />
       </Paper>
 
       {/* View Dialog */}

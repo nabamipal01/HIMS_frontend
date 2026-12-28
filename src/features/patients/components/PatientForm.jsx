@@ -279,6 +279,7 @@ function PatientForm({ open, registrationType, onClose, onSuccess }) {
                         <IconButton
                             onClick={handleClose}
                             disabled={loading}
+                            sx={{ ml: "auto" }}
                         >
                             <CloseRoundedIcon />
                         </IconButton>
