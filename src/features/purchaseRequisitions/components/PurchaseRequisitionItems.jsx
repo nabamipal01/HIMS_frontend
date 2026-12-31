@@ -2,7 +2,6 @@
 import {
     Box,
     Button,
-    Divider,
     IconButton,
     MenuItem,
     Paper,
@@ -16,14 +15,6 @@ import {
     DeleteOutlined,
     Inventory2Outlined,
 } from "@mui/icons-material";
-
-const createEmptyItem = () => ({
-    medicine: "",
-    inventory_item: "",
-    requested_quantity: 1,
-    reason_for_request: "",
-    remarks: "",
-});
 
 const PurchaseRequisitionItems = ({
     itemType,
@@ -48,22 +39,19 @@ const PurchaseRequisitionItems = ({
     };
 
     return (
-        <Stack spacing={2}>
-            <Stack
-                direction="row"
-                justifyContent="space-between"
-                alignItems="center"
+        <Stack
+            sx={{
+                gap: 2,
+            }}
+        >
+            {/* Add Item Action */}
+
+            <Box
+                sx={{
+                    display: "flex",
+                    justifyContent: "flex-end",
+                }}
             >
-                <Box>
-                    <Typography fontWeight={700} color="#1E293B">
-                        Requisition Items
-                    </Typography>
-
-                    <Typography variant="caption" color="text.secondary">
-                        Add the items and quantities required.
-                    </Typography>
-                </Box>
-
                 <Button
                     size="small"
                     variant="outlined"
@@ -71,12 +59,17 @@ const PurchaseRequisitionItems = ({
                     onClick={onAdd}
                     sx={{
                         textTransform: "none",
-                        borderRadius: 2,
+                        borderRadius: 1.8,
+                        fontSize: 12.5,
+                        fontWeight: 600,
+                        whiteSpace: "nowrap",
                     }}
                 >
                     Add Item
                 </Button>
-            </Stack>
+            </Box>
+
+            {/* Item Cards */}
 
             {items.map((item, index) => (
                 <Paper
@@ -85,24 +78,40 @@ const PurchaseRequisitionItems = ({
                     sx={{
                         p: 2,
                         borderRadius: 2,
-                        borderColor: "#E2E8F0",
+                        borderColor: "divider",
+                        bgcolor: "background.paper",
                     }}
                 >
+                    {/* Item Header */}
+
                     <Stack
-                        direction="row"
-                        alignItems="center"
-                        justifyContent="space-between"
-                        mb={2}
+                        sx={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            mb: 2,
+                        }}
                     >
-                        <Stack direction="row" spacing={1} alignItems="center">
+                        <Stack
+                            sx={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                gap: 1,
+                            }}
+                        >
                             <Inventory2Outlined
-                                sx={{ color: "#64748B", fontSize: 19 }}
+                                sx={{
+                                    color: "text.secondary",
+                                    fontSize: 19,
+                                }}
                             />
 
                             <Typography
-                                fontSize={13}
-                                fontWeight={700}
-                                color="#334155"
+                                sx={{
+                                    fontSize: 13,
+                                    fontWeight: 700,
+                                    color: "text.primary",
+                                }}
                             >
                                 Item {index + 1}
                             </Typography>
@@ -113,60 +122,98 @@ const PurchaseRequisitionItems = ({
                             color="error"
                             disabled={items.length === 1}
                             onClick={() => onRemove(index)}
+                            aria-label={`Remove item ${index + 1}`}
                         >
                             <DeleteOutlined fontSize="small" />
                         </IconButton>
                     </Stack>
 
-                    <Stack spacing={2}>
-                        <TextField
-                            select
-                            fullWidth
-                            size="small"
-                            label={isMedicine ? "Select Medicine" : "Select Inventory Item"}
-                            value={item[selectedField]}
-                            onChange={(e) =>
-                                onChange(index, selectedField, e.target.value)
-                            }
-                            disabled={loading}
-                            error={Boolean(errors[index]?.selectedItem)}
-                            helperText={
-                                errors[index]?.selectedItem ||
-                                (loading
-                                    ? "Loading available items..."
-                                    : `${masterItems.length} active items available`)
-                            }
-                        >
-                            {masterItems.map((master) => (
-                                <MenuItem
-                                    key={master.id}
-                                    value={String(master.id)}
-                                >
-                                    {getMasterLabel(master)}
-                                </MenuItem>
-                            ))}
-                        </TextField>
+                    {/* Item Fields */}
 
-                        <TextField
-                            fullWidth
-                            size="small"
-                            label="Requested Quantity"
-                            type="number"
-                            value={item.requested_quantity}
-                            onChange={(e) =>
-                                onChange(
-                                    index,
-                                    "requested_quantity",
-                                    e.target.value
-                                )
-                            }
-                            inputProps={{
-                                min: 1,
-                                step: 1,
+                    <Stack
+                        sx={{
+                            gap: 2,
+                        }}
+                    >
+                        <Box
+                            sx={{
+                                display: "grid",
+                                gridTemplateColumns: {
+                                    xs: "1fr",
+                                    sm: "2fr 1fr",
+                                },
+                                gap: 2,
                             }}
-                            error={Boolean(errors[index]?.requested_quantity)}
-                            helperText={errors[index]?.requested_quantity || " "}
-                        />
+                        >
+                            {/* Medicine / Inventory Item */}
+
+                            <TextField
+                                select
+                                fullWidth
+                                size="small"
+                                label={
+                                    isMedicine
+                                        ? "Select Medicine"
+                                        : "Select Inventory Item"
+                                }
+                                value={item[selectedField]}
+                                onChange={(e) =>
+                                    onChange(
+                                        index,
+                                        selectedField,
+                                        e.target.value
+                                    )
+                                }
+                                disabled={loading}
+                                error={Boolean(errors[index]?.selectedItem)}
+                                helperText={
+                                    errors[index]?.selectedItem ||
+                                    (loading
+                                        ? "Loading available items..."
+                                        : `${masterItems.length} active items available`)
+                                }
+                            >
+                                {masterItems.map((master) => (
+                                    <MenuItem
+                                        key={master.id}
+                                        value={String(master.id)}
+                                    >
+                                        {getMasterLabel(master)}
+                                    </MenuItem>
+                                ))}
+                            </TextField>
+
+                            {/* Quantity */}
+
+                            <TextField
+                                fullWidth
+                                size="small"
+                                label="Requested Quantity"
+                                type="number"
+                                value={item.requested_quantity}
+                                onChange={(e) =>
+                                    onChange(
+                                        index,
+                                        "requested_quantity",
+                                        e.target.value
+                                    )
+                                }
+                                slotProps={{
+                                    htmlInput: {
+                                        min: 1,
+                                        step: 1,
+                                    },
+                                }}
+                                error={Boolean(
+                                    errors[index]?.requested_quantity
+                                )}
+                                helperText={
+                                    errors[index]?.requested_quantity || " "
+                                }
+                            />
+                        </Box>
+
+                        {/* Reason */}
 
                         <TextField
                             fullWidth
@@ -182,10 +229,16 @@ const PurchaseRequisitionItems = ({
                             }
                             multiline
                             minRows={2}
-                            error={Boolean(errors[index]?.reason_for_request)}
-                            helperText={errors[index]?.reason_for_request || " "}
+                            error={Boolean(
+                                errors[index]?.reason_for_request
+                            )}
+                            helperText={
+                                errors[index]?.reason_for_request || " "
+                            }
                             placeholder="Explain why this item is required"
                         />
+
+                        {/* Item Remarks */}
 
                         <TextField
                             fullWidth

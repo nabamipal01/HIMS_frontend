@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 
 import {
     Alert,
@@ -33,10 +33,17 @@ function extractList(response) {
         return response.data;
     }
 
-    const data = response?.data?.data;
+    if (Array.isArray(response?.data?.results)) {
+        return response.data.results;
+    }
 
-    if (Array.isArray(data)) return data;
-    if (Array.isArray(data?.results)) return data.results;
+    if (Array.isArray(response?.data?.data)) {
+        return response.data.data;
+    }
+
+    if (Array.isArray(response?.data?.data?.results)) {
+        return response.data.data.results;
+    }
 
     return [];
 }
@@ -51,6 +58,7 @@ export default function DoctorDepartmentSection({ doctorId }) {
 
     const [dialogOpen, setDialogOpen] = useState(false);
     const [selectedAssignment, setSelectedAssignment] = useState(null);
+    const assignmentTriggerRef = useRef(null);
 
     const loadData = useCallback(async () => {
         if (!doctorId) return;
@@ -64,10 +72,11 @@ export default function DoctorDepartmentSection({ doctorId }) {
                     getDoctorDepartments(),
                     getDepartments(),
                 ]);
-
             const allAssignments = extractList(assignmentResponse);
             const allDepartments = extractList(departmentResponse);
-
+            // console.log(departmentResponse);
+            // console.log(allAssignments);
+            // console.log(allDepartments);
             setAssignments(
                 allAssignments.filter(
                     (item) => Number(item.doctor) === Number(doctorId)
@@ -144,83 +153,91 @@ export default function DoctorDepartmentSection({ doctorId }) {
     };
 
     return (
-        <Stack spacing={2.5}>
+        <Stack sx={{ gap: 2 }}>
+            {/* Actions */}
             <Stack
-                direction={{ xs: "column", sm: "row" }}
-                alignItems={{ xs: "stretch", sm: "center" }}
-                justifyContent="space-between"
-                spacing={1.5}
+                direction="row"
+                sx={{
+                    justifyContent: "flex-end",
+                    alignItems: "center",
+                    gap: 1,
+                }}
             >
-                <Box>
-                    <Typography fontSize={16} fontWeight={750}>
-                        Department Assignments
-                    </Typography>
-
-                    <Typography
-                        fontSize={12}
-                        color="text.secondary"
-                        mt={0.4}
-                    >
-                        Manage the departments associated with this doctor.
-                    </Typography>
-                </Box>
-
-                <Stack direction="row" spacing={1}>
-                    <Tooltip title="Refresh assignments">
+                <Tooltip title="Refresh assignments">
+                    <span>
                         <IconButton
                             onClick={loadData}
                             disabled={loading}
                             size="small"
+                            aria-label="Refresh department assignments"
                         >
-                            <RefreshRoundedIcon />
+                            <RefreshRoundedIcon fontSize="small" />
                         </IconButton>
-                    </Tooltip>
+                    </span>
+                </Tooltip>
 
-                    <Button
-                        variant="contained"
-                        size="small"
-                        startIcon={<AddRoundedIcon />}
-                        onClick={openAddDialog}
-                    >
-                        Assign Department
-                    </Button>
-                </Stack>
+                <Button
+                    ref={assignmentTriggerRef}
+                    variant="contained"
+                    size="small"
+                    startIcon={<AddRoundedIcon />}
+                    onClick={openAddDialog}
+                >
+                    Assign Department
+                </Button>
             </Stack>
 
             {error && (
-                <Alert severity="error">{error}</Alert>
+                <Alert severity="error">
+                    {error}
+                </Alert>
             )}
 
             {actionError && (
-                <Alert severity="error">{actionError}</Alert>
+                <Alert
+                    severity="error"
+                    onClose={() => setActionError("")}
+                >
+                    {actionError}
+                </Alert>
             )}
 
             {loading ? (
-                <Box py={5} display="flex" justifyContent="center">
+                <Box
+                    sx={{
+                        py: 4,
+                        display: "flex",
+                        justifyContent: "center",
+                    }}
+                >
                     <CircularProgress size={28} />
                 </Box>
             ) : assignments.length === 0 ? (
                 <Paper
                     variant="outlined"
                     sx={{
-                        p: 4,
+                        p: 3,
                         textAlign: "center",
                         borderRadius: 2,
                     }}
                 >
-                    <Typography fontWeight={650}>
+                    <Typography
+                        fontWeight={650}
+                        fontSize={13}
+                    >
                         No departments assigned
                     </Typography>
 
                     <Typography
                         color="text.secondary"
-                        fontSize={13}
-                        mt={0.5}
+                        fontSize={12}
+                        sx={{ mt: 0.5 }}
                     >
                         Assign a department to this doctor to get started.
                     </Typography>
 
                     <Button
+                        ref={assignmentTriggerRef}
                         variant="outlined"
                         size="small"
                         startIcon={<AddRoundedIcon />}
@@ -231,7 +248,7 @@ export default function DoctorDepartmentSection({ doctorId }) {
                     </Button>
                 </Paper>
             ) : (
-                <Stack spacing={1.5}>
+                <Stack sx={{ gap: 1.5 }}>
                     {assignments.map((assignment) => (
                         <Paper
                             key={assignment.id}
@@ -243,29 +260,54 @@ export default function DoctorDepartmentSection({ doctorId }) {
                         >
                             <Stack
                                 direction={{ xs: "column", sm: "row" }}
-                                alignItems={{ xs: "stretch", sm: "center" }}
-                                justifyContent="space-between"
-                                spacing={1.5}
+                                sx={{
+                                    alignItems: {
+                                        xs: "stretch",
+                                        sm: "center",
+                                    },
+                                    justifyContent: "space-between",
+                                    gap: 1.5,
+                                }}
                             >
-                                <Box sx={{ minWidth: 0, flex: 1 }}>
+                                <Box
+                                    sx={{
+                                        minWidth: 0,
+                                        flex: 1,
+                                    }}
+                                >
                                     <Stack
                                         direction="row"
-                                        alignItems="center"
-                                        spacing={1}
-                                        flexWrap="wrap"
+                                        sx={{
+                                            alignItems: "center",
+                                            gap: 1,
+                                            flexWrap: "wrap",
+                                        }}
                                     >
                                         <Typography
                                             fontWeight={700}
-                                            fontSize={14}
+                                            fontSize={13}
+                                            color="text.primary"
                                         >
                                             {assignment.department_name}
                                         </Typography>
 
                                         <Chip
                                             size="small"
-                                            icon={assignment.is_primary ? <StarRoundedIcon /> : undefined}
-                                            label={assignment.is_primary ? "Primary" : "Not Primary"}
-                                            color={assignment.is_primary ? "primary" : "default"}
+                                            icon={
+                                                assignment.is_primary
+                                                    ? <StarRoundedIcon />
+                                                    : undefined
+                                            }
+                                            label={
+                                                assignment.is_primary
+                                                    ? "Primary"
+                                                    : "Not Primary"
+                                            }
+                                            color={
+                                                assignment.is_primary
+                                                    ? "primary"
+                                                    : "default"
+                                            }
                                             variant="outlined"
                                         />
                                     </Stack>
@@ -273,7 +315,7 @@ export default function DoctorDepartmentSection({ doctorId }) {
                                     <Typography
                                         color="text.secondary"
                                         fontSize={12}
-                                        mt={0.6}
+                                        sx={{ mt: 0.6 }}
                                     >
                                         Department Code:{" "}
                                         {assignment.department_code || "—"}
@@ -282,7 +324,7 @@ export default function DoctorDepartmentSection({ doctorId }) {
                                     <Typography
                                         color="text.secondary"
                                         fontSize={11}
-                                        mt={0.3}
+                                        sx={{ mt: 0.3 }}
                                     >
                                         Assigned on:{" "}
                                         {assignment.created_at
@@ -295,14 +337,17 @@ export default function DoctorDepartmentSection({ doctorId }) {
 
                                 <Stack
                                     direction="row"
-                                    alignItems="center"
-                                    justifyContent="flex-end"
-                                    spacing={0.5}
+                                    sx={{
+                                        alignItems: "center",
+                                        justifyContent: "flex-end",
+                                        gap: 0.5,
+                                    }}
                                 >
                                     <Tooltip title="Edit assignment">
                                         <IconButton
                                             size="small"
                                             color="primary"
+                                            aria-label="Edit assignment"
                                             onClick={() =>
                                                 openEditDialog(assignment)
                                             }
@@ -315,6 +360,7 @@ export default function DoctorDepartmentSection({ doctorId }) {
                                         <IconButton
                                             size="small"
                                             color="error"
+                                            aria-label="Remove assignment"
                                             onClick={() =>
                                                 handleRemove(assignment)
                                             }

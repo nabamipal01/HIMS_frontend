@@ -7,9 +7,7 @@ import {
     Box,
     Button,
     CircularProgress,
-    Divider,
     MenuItem,
-    Paper,
     Stack,
     TextField,
     Typography,
@@ -20,6 +18,8 @@ import MedicalServicesRoundedIcon from "@mui/icons-material/MedicalServicesRound
 import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRounded";
 import PhotoCameraRoundedIcon from "@mui/icons-material/PhotoCameraRounded";
 import CloudUploadRoundedIcon from "@mui/icons-material/CloudUploadRounded";
+
+import { FormDialog } from "../../../components/common";
 
 const emptyForm = {
     user_id: "",
@@ -56,83 +56,6 @@ const editableFields = [
     "designation",
 ];
 
-const fieldSx = {
-    "& .MuiOutlinedInput-root": {
-        borderRadius: 2,
-        bgcolor: "#ffffff",
-        "& fieldset": {
-            borderColor: "#e2e8f0",
-        },
-        "&:hover fieldset": {
-            borderColor: "#94a3b8",
-        },
-        "&.Mui-focused fieldset": {
-            borderColor: "#0f766e",
-            borderWidth: 1.5,
-        },
-    },
-    "& .MuiInputLabel-root.Mui-focused": {
-        color: "#0f766e",
-    },
-};
-
-function FormSection({ icon, title, description, children }) {
-    return (
-        <Paper
-            elevation={0}
-            sx={{
-                border: "1px solid #e8edf3",
-                borderRadius: 2.5,
-                overflow: "hidden",
-                bgcolor: "#ffffff",
-            }}
-        >
-            <Box sx={{ px: 2.5, py: 2 }}>
-                <Stack direction="row" spacing={1.5} alignItems="center">
-                    <Box
-                        sx={{
-                            width: 38,
-                            height: 38,
-                            borderRadius: 2,
-                            bgcolor: "#e0f2f1",
-                            color: "#0f766e",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                        }}
-                    >
-                        {icon}
-                    </Box>
-
-                    <Box>
-                        <Typography
-                            fontWeight={750}
-                            fontSize={14}
-                            color="#172554"
-                        >
-                            {title}
-                        </Typography>
-
-                        <Typography
-                            fontSize={11}
-                            color="#94a3b8"
-                            mt={0.3}
-                        >
-                            {description}
-                        </Typography>
-                    </Box>
-                </Stack>
-            </Box>
-
-            <Divider sx={{ borderColor: "#eef2f6" }} />
-
-            <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
-                {children}
-            </Box>
-        </Paper>
-    );
-}
-
 function FormField({ children }) {
     return (
         <Box sx={{ minWidth: 0 }}>
@@ -140,6 +63,15 @@ function FormField({ children }) {
         </Box>
     );
 }
+
+const gridSx = {
+    display: "grid",
+    gridTemplateColumns: {
+        xs: "1fr",
+        sm: "repeat(2, minmax(0, 1fr))",
+    },
+    gap: 2,
+};
 
 export default function DoctorForm({
     mode = "create",
@@ -154,8 +86,10 @@ export default function DoctorForm({
     const [photoPreview, setPhotoPreview] = useState("");
     const [formError, setFormError] = useState("");
 
-    // Initialize only the fields that belong to the form.
+    // Initialize form fields.
     useEffect(() => {
+        setFormError("");
+
         if (mode === "edit" && doctor) {
             const initialData = { ...emptyForm };
 
@@ -167,6 +101,7 @@ export default function DoctorForm({
 
             setFormData(initialData);
             setPhotoPreview(doctor.profile_photo || "");
+
             return;
         }
 
@@ -180,7 +115,7 @@ export default function DoctorForm({
         setPhotoPreview("");
     }, [mode, doctor, selectedUser]);
 
-    // Release temporary image URLs when replaced or when the form unmounts.
+    // Release temporary image URLs.
     useEffect(() => {
         return () => {
             if (photoPreview.startsWith("blob:")) {
@@ -189,6 +124,7 @@ export default function DoctorForm({
         };
     }, [photoPreview]);
 
+    // Handle normal field changes.
     const handleChange = (event) => {
         const { name, value } = event.target;
 
@@ -198,6 +134,7 @@ export default function DoctorForm({
         }));
     };
 
+    // Handle doctor user selection.
     const handleUserChange = (event) => {
         const selectedId = event.target.value;
 
@@ -213,6 +150,7 @@ export default function DoctorForm({
         }));
     };
 
+    // Handle profile photo selection.
     const handlePhotoChange = (event) => {
         const file = event.target.files?.[0] || null;
 
@@ -240,6 +178,7 @@ export default function DoctorForm({
         setPhotoPreview(URL.createObjectURL(file));
     };
 
+    // Validate and submit form.
     const handleSubmit = (event) => {
         event.preventDefault();
         setFormError("");
@@ -277,26 +216,29 @@ export default function DoctorForm({
                 Number(formData.experience_years) < 0
             )
         ) {
-            setFormError("Experience must be a valid non-negative whole number.");
+            setFormError(
+                "Experience must be a valid non-negative whole number."
+            );
             return;
         }
 
-        // Build a clean payload instead of spreading the complete doctor object.
+        // Build a clean payload.
         const payload = {};
 
         editableFields.forEach((field) => {
             const value = formData[field];
 
-            // Omit empty optional experience instead of sending an empty integer.
             if (field === "experience_years" && value === "") {
                 return;
             }
 
             payload[field] =
-                field === "experience_years" ? Number(value) : value;
+                field === "experience_years"
+                    ? Number(value)
+                    : value;
         });
 
-        // User association is required only when creating a doctor profile.
+        // User association is required only during creation.
         if (mode === "create") {
             payload.user_id = formData.user_id;
         }
@@ -310,8 +252,14 @@ export default function DoctorForm({
     };
 
     return (
-        <Box component="form" onSubmit={handleSubmit}>
+        <Box
+            component="form"
+            onSubmit={handleSubmit}
+            sx={{ width: "100%", minWidth: 0 }}
+        >
             <Stack spacing={2.5}>
+
+                {/* Form Error */}
                 {formError && (
                     <Alert
                         severity="error"
@@ -322,8 +270,8 @@ export default function DoctorForm({
                     </Alert>
                 )}
 
-                {/* Linked HIMS user */}
-                <FormSection
+                {/* Account Information */}
+                <FormDialog
                     icon={<PersonRoundedIcon />}
                     title="Account Information"
                     description="Connect the professional profile with an existing HIMS user."
@@ -338,7 +286,6 @@ export default function DoctorForm({
                             required
                             fullWidth
                             size="small"
-                            sx={fieldSx}
                             helperText="Only active users with the Doctor role and no existing doctor profile are listed."
                         >
                             {users.map((user) => (
@@ -354,28 +301,19 @@ export default function DoctorForm({
                             fullWidth
                             size="small"
                             disabled
-                            sx={fieldSx}
                         />
                     )}
-                </FormSection>
+                </FormDialog>
 
-                {/* Personal information */}
-                <FormSection
+                {/* Personal Information */}
+                <FormDialog
                     icon={<PersonRoundedIcon />}
                     title="Personal Information"
                     description="Enter the doctor's basic personal and contact details."
                 >
                     <Stack spacing={2}>
-                        <Box
-                            sx={{
-                                display: "grid",
-                                gridTemplateColumns: {
-                                    xs: "1fr",
-                                    sm: "repeat(2, minmax(0, 1fr))",
-                                },
-                                gap: 2,
-                            }}
-                        >
+                        <Box sx={gridSx}>
+
                             <FormField>
                                 <TextField
                                     label="Full Name"
@@ -385,7 +323,6 @@ export default function DoctorForm({
                                     required
                                     fullWidth
                                     size="small"
-                                    sx={fieldSx}
                                 />
                             </FormField>
 
@@ -399,7 +336,6 @@ export default function DoctorForm({
                                     required
                                     fullWidth
                                     size="small"
-                                    sx={fieldSx}
                                 >
                                     <MenuItem value="male">Male</MenuItem>
                                     <MenuItem value="female">Female</MenuItem>
@@ -416,9 +352,10 @@ export default function DoctorForm({
                                     onChange={handleChange}
                                     fullWidth
                                     size="small"
-                                    sx={fieldSx}
                                     slotProps={{
-                                        inputLabel: { shrink: true },
+                                        inputLabel: {
+                                            shrink: true,
+                                        },
                                     }}
                                 />
                             </FormField>
@@ -432,9 +369,9 @@ export default function DoctorForm({
                                     required
                                     fullWidth
                                     size="small"
-                                    sx={fieldSx}
                                 />
                             </FormField>
+
                         </Box>
 
                         <TextField
@@ -446,53 +383,64 @@ export default function DoctorForm({
                             multiline
                             minRows={2}
                             size="small"
-                            sx={fieldSx}
                         />
                     </Stack>
-                </FormSection>
+                </FormDialog>
 
-                {/* Profile photo */}
-                <FormSection
+                {/* Profile Photo */}
+                <FormDialog
                     icon={<PhotoCameraRoundedIcon />}
                     title="Profile Photo"
                     description="Upload a professional photograph for the doctor's profile."
                 >
                     <Stack
                         direction={{ xs: "column", sm: "row" }}
-                        alignItems={{ xs: "flex-start", sm: "center" }}
                         spacing={2.5}
+                        sx={{
+                            alignItems: {
+                                xs: "flex-start",
+                                sm: "center",
+                            },
+                        }}
                     >
                         <Avatar
                             src={photoPreview || undefined}
                             sx={{
                                 width: 88,
                                 height: 88,
-                                bgcolor: "#e0f2f1",
-                                color: "#0f766e",
-                                border: "3px solid #f1f5f9",
+                                bgcolor: "primary.light",
+                                color: "primary.dark",
+                                border: "3px solid",
+                                borderColor: "divider",
                                 fontSize: 28,
                                 fontWeight: 700,
+                                flexShrink: 0,
                             }}
                         >
                             {formData.full_name?.charAt(0)?.toUpperCase()}
                         </Avatar>
 
-                        <Box flex={1}>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
                             <Typography
-                                fontWeight={650}
-                                fontSize={13}
-                                color="#334155"
-                                mb={0.5}
+                                sx={{
+                                    fontWeight: 650,
+                                    fontSize: 13,
+                                    color: "text.primary",
+                                    mb: 0.5,
+                                }}
                             >
                                 Upload doctor's photograph
                             </Typography>
 
                             <Typography
-                                fontSize={11}
-                                color="#94a3b8"
-                                mb={1.5}
+                                sx={{
+                                    fontSize: 11,
+                                    color: "text.secondary",
+                                    mb: 1.5,
+                                }}
                             >
-                                JPG, PNG or other supported image formats. Maximum 5 MB.
+                                JPG, PNG or other supported image formats.
+                                Maximum 5 MB.
                             </Typography>
 
                             <Button
@@ -502,14 +450,7 @@ export default function DoctorForm({
                                 startIcon={<CloudUploadRoundedIcon />}
                                 sx={{
                                     borderRadius: 2,
-                                    textTransform: "none",
                                     fontWeight: 650,
-                                    borderColor: "#cbd5e1",
-                                    color: "#0f766e",
-                                    "&:hover": {
-                                        borderColor: "#0f766e",
-                                        bgcolor: "#f0fdfa",
-                                    },
                                 }}
                             >
                                 Choose Photo
@@ -523,94 +464,86 @@ export default function DoctorForm({
                             </Button>
                         </Box>
                     </Stack>
-                </FormSection>
+                </FormDialog>
 
-                {/* Registration information */}
-                <FormSection
+                {/* Medical Registration */}
+                <FormDialog
                     icon={<WorkspacePremiumRoundedIcon />}
                     title="Medical Registration"
                     description="Provide the doctor's medical registration and council details."
                 >
-                    <Stack spacing={2}>
-                        <Box
-                            sx={{
-                                display: "grid",
-                                gridTemplateColumns: {
-                                    xs: "1fr",
-                                    sm: "repeat(2, minmax(0, 1fr))",
-                                },
-                                gap: 2,
-                            }}
-                        >
-                            <FormField>
-                                <TextField
-                                    label="Registration Number"
-                                    name="registration_number"
-                                    value={formData.registration_number}
-                                    onChange={handleChange}
-                                    required
-                                    fullWidth
-                                    size="small"
-                                    sx={fieldSx}
-                                />
-                            </FormField>
+                    <Box sx={gridSx}>
 
-                            <FormField>
-                                <TextField
-                                    label="Registration Council"
-                                    name="registration_council"
-                                    value={formData.registration_council}
-                                    onChange={handleChange}
-                                    required
-                                    fullWidth
-                                    size="small"
-                                    sx={fieldSx}
-                                />
-                            </FormField>
+                        <FormField>
+                            <TextField
+                                label="Registration Number"
+                                name="registration_number"
+                                value={formData.registration_number}
+                                onChange={handleChange}
+                                required
+                                fullWidth
+                                size="small"
+                            />
+                        </FormField>
 
-                            <FormField>
-                                <TextField
-                                    label="Registration Date"
-                                    name="registration_date"
-                                    type="date"
-                                    value={formData.registration_date || ""}
-                                    onChange={handleChange}
-                                    required
-                                    fullWidth
-                                    size="small"
-                                    sx={fieldSx}
-                                    slotProps={{
-                                        inputLabel: { shrink: true },
-                                    }}
-                                />
-                            </FormField>
+                        <FormField>
+                            <TextField
+                                label="Registration Council"
+                                name="registration_council"
+                                value={formData.registration_council}
+                                onChange={handleChange}
+                                required
+                                fullWidth
+                                size="small"
+                            />
+                        </FormField>
 
-                            <FormField>
-                                <TextField
-                                    label="Registration Expiry"
-                                    name="registration_expiry"
-                                    type="date"
-                                    value={formData.registration_expiry || ""}
-                                    onChange={handleChange}
-                                    fullWidth
-                                    size="small"
-                                    sx={fieldSx}
-                                    slotProps={{
-                                        inputLabel: { shrink: true },
-                                    }}
-                                />
-                            </FormField>
-                        </Box>
-                    </Stack>
-                </FormSection>
+                        <FormField>
+                            <TextField
+                                label="Registration Date"
+                                name="registration_date"
+                                type="date"
+                                value={formData.registration_date || ""}
+                                onChange={handleChange}
+                                required
+                                fullWidth
+                                size="small"
+                                slotProps={{
+                                    inputLabel: {
+                                        shrink: true,
+                                    },
+                                }}
+                            />
+                        </FormField>
 
-                {/* Professional information */}
-                <FormSection
+                        <FormField>
+                            <TextField
+                                label="Registration Expiry"
+                                name="registration_expiry"
+                                type="date"
+                                value={formData.registration_expiry || ""}
+                                onChange={handleChange}
+                                fullWidth
+                                size="small"
+                                slotProps={{
+                                    inputLabel: {
+                                        shrink: true,
+                                    },
+                                }}
+                            />
+                        </FormField>
+
+                    </Box>
+                </FormDialog>
+
+                {/* Professional Information */}
+                <FormDialog
                     icon={<MedicalServicesRoundedIcon />}
                     title="Professional Information"
                     description="Add qualifications, specialization and work experience."
                 >
                     <Stack spacing={2}>
+
                         <TextField
                             label="Qualification"
                             name="qualification"
@@ -619,20 +552,11 @@ export default function DoctorForm({
                             required
                             fullWidth
                             size="small"
-                            sx={fieldSx}
                             placeholder="e.g. MBBS, MD"
                         />
 
-                        <Box
-                            sx={{
-                                display: "grid",
-                                gridTemplateColumns: {
-                                    xs: "1fr",
-                                    sm: "repeat(2, minmax(0, 1fr))",
-                                },
-                                gap: 2,
-                            }}
-                        >
+                        <Box sx={gridSx}>
+
                             <FormField>
                                 <TextField
                                     label="Specialization"
@@ -642,7 +566,6 @@ export default function DoctorForm({
                                     required
                                     fullWidth
                                     size="small"
-                                    sx={fieldSx}
                                     placeholder="e.g. General Medicine"
                                 />
                             </FormField>
@@ -656,7 +579,6 @@ export default function DoctorForm({
                                     required
                                     fullWidth
                                     size="small"
-                                    sx={fieldSx}
                                     placeholder="e.g. Senior Consultant"
                                 />
                             </FormField>
@@ -670,7 +592,6 @@ export default function DoctorForm({
                                     onChange={handleChange}
                                     fullWidth
                                     size="small"
-                                    sx={fieldSx}
                                     slotProps={{
                                         htmlInput: {
                                             min: 0,
@@ -680,16 +601,17 @@ export default function DoctorForm({
                                     }}
                                 />
                             </FormField>
+
                         </Box>
                     </Stack>
-                </FormSection>
+                </FormDialog>
 
-                {/* Form actions */}
+                {/* Form Actions */}
                 <Stack
                     direction={{ xs: "column-reverse", sm: "row" }}
-                    justifyContent="flex-end"
                     spacing={1.5}
                     sx={{
+                        justifyContent: "flex-end",
                         pt: 1,
                         pb: 0.5,
                     }}
@@ -699,10 +621,8 @@ export default function DoctorForm({
                         color="inherit"
                         disabled={submitting}
                         sx={{
-                            textTransform: "none",
-                            borderRadius: 2,
                             px: 3,
-                            color: "#64748b",
+                            color: "text.secondary",
                         }}
                     >
                         Cancel
@@ -714,21 +634,16 @@ export default function DoctorForm({
                         disabled={submitting}
                         startIcon={
                             submitting ? (
-                                <CircularProgress size={17} color="inherit" />
+                                <CircularProgress
+                                    size={17}
+                                    color="inherit"
+                                />
                             ) : null
                         }
                         sx={{
-                            textTransform: "none",
-                            borderRadius: 2,
                             px: 3,
                             py: 1,
                             fontWeight: 700,
-                            bgcolor: "#0f766e",
-                            boxShadow: "none",
-                            "&:hover": {
-                                bgcolor: "#115e59",
-                                boxShadow: "none",
-                            },
                         }}
                     >
                         {submitting
@@ -738,6 +653,7 @@ export default function DoctorForm({
                                 : "Create Doctor Profile"}
                     </Button>
                 </Stack>
+
             </Stack>
         </Box>
     );

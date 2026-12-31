@@ -1,6 +1,23 @@
-import { Box, Chip, CircularProgress, IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from "@mui/material"
-import { formatDate } from "../../../services/utils/formatters"
-import { AssignmentOutlined, DeleteOutlined, EditNoteOutlined, VisibilityOutlined } from "@mui/icons-material"
+
+import {
+    Box,
+    CircularProgress,
+    IconButton,
+    Link,
+    Stack,
+    Tooltip,
+    Typography,
+} from "@mui/material";
+
+import {
+    AssignmentOutlined,
+    DeleteOutlined,
+    EditNoteOutlined,
+    VisibilityOutlined,
+} from "@mui/icons-material";
+
+import { CommonTable } from "../../../components/common";
+import { formatDate } from "../../../services/utils/formatters";
 
 export const PurchaseRequisitionTable = ({
     loading,
@@ -10,242 +27,297 @@ export const PurchaseRequisitionTable = ({
     handleDeactivateClick,
     ITEM_TYPE_LABELS,
     StatusChip,
-    PriorityChip
+    PriorityChip,
 }) => {
-    return (
-        <TableContainer sx={{ overflowX: "auto" }}>
-            <Table
-                size="small"
+    // -----------------------------------------------------
+    // Loading State
+    // -----------------------------------------------------
+
+    if (loading) {
+        return (
+            <Box
                 sx={{
-                    minWidth: 1050,
-                    "& .MuiTableCell-root": {
-                        borderColor: "#F1F5F9",
-                    },
+                    minHeight: 250,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 1.5,
                 }}
             >
-                <TableHead>
-                    <TableRow
-                        sx={{
-                            backgroundColor: "#F8FAFC",
-                            "& th": {
-                                fontWeight: 700,
-                                color: "#64748B",
-                                fontSize: 11.5,
-                                whiteSpace: "nowrap",
-                                py: 1.5,
-                                backgroundColor: "#F8FAFC",
-                                letterSpacing: 0.2,
-                            },
-                        }}
-                    >
-                        <TableCell align="center" width={65}>
-                            S.No.
-                        </TableCell>
+                <CircularProgress
+                    size={28}
+                    thickness={4}
+                />
 
-                        <TableCell>PR Number</TableCell>
+                <Typography
+                    sx={{
+                        color: "text.secondary",
+                        fontSize: 12.5,
+                    }}
+                >
+                    Loading purchase requisitions...
+                </Typography>
+            </Box>
+        );
+    }
 
-                        <TableCell>Item Type</TableCell>
+    // -----------------------------------------------------
+    // Table Columns
+    // -----------------------------------------------------
 
-                        <TableCell>Requested By</TableCell>
+    const columns = [
+        {
+            key: "serial",
+            label: "S.No.",
+            align: "center",
+            width: 65,
+            render: (_, index) => (
+                <Typography
+                    sx={{
+                        color: "text.secondary",
+                        fontSize: 12,
+                        fontWeight: 500,
+                    }}
+                >
+                    {index + 1}
+                </Typography>
+            ),
+        },
+        {
+            key: "pr_number",
+            label: "PR Number",
+            width: 150,
+            bodySx: {
+                whiteSpace: "nowrap",
+            },
+            render: (item) => (
+                <Link
+                    component="button"
+                    type="button"
+                    underline="hover"
+                    onClick={() => handleView(item)}
+                    sx={{
+                        p: 0,
+                        border: 0,
+                        bgcolor: "transparent",
+                        color: "primary.main",
+                        fontSize: 12.5,
+                        fontWeight: 700,
+                        letterSpacing: 0.1,
+                        whiteSpace: "nowrap",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        "&:hover": {
+                            color: "primary.dark",
+                        },
+                        "&:focus-visible": {
+                            outline: "2px solid",
+                            outlineColor: "primary.main",
+                            outlineOffset: 3,
+                            borderRadius: 0.5,
+                        },
+                    }}
+                >
+                    {item.pr_number}
+                </Link>
+            ),
+        },
+        {
+            key: "item_type",
+            label: "Item Type",
+            width: 150,
+            bodySx: {
+                whiteSpace: "nowrap",
+                fontSize: 12.5,
+            },
+            render: (item) => (
+                <Typography
+                    sx={{
+                        color: "text.primary",
+                        fontSize: 12.5,
+                        whiteSpace: "nowrap",
+                    }}
+                >
+                    {ITEM_TYPE_LABELS[item.item_type] || item.item_type}
+                </Typography>
+            ),
+        },
+        {
+            key: "requested_by_name",
+            label: "Requested By",
+            width: 150,
+            render: (item) => (
+                <Typography
+                    sx={{
+                        color: "text.primary",
+                        fontSize: 12.5,
+                    }}
+                >
+                    {item.requested_by_name || "-"}
+                </Typography>
+            ),
+        },
+        {
+            key: "request_date",
+            label: "Request Date",
+            width: 120,
+            bodySx: {
+                whiteSpace: "nowrap",
+            },
+            render: (item) => (
+                <Typography
+                    sx={{
+                        color: "text.secondary",
+                        fontSize: 12,
+                        whiteSpace: "nowrap",
+                    }}
+                >
+                    {formatDate(item.request_date)}
+                </Typography>
+            ),
+        },
+        {
+            key: "required_date",
+            label: "Required Date",
+            width: 120,
+            bodySx: {
+                whiteSpace: "nowrap",
+            },
+            render: (item) => (
+                <Typography
+                    sx={{
+                        color: "text.secondary",
+                        fontSize: 12,
+                        whiteSpace: "nowrap",
+                    }}
+                >
+                    {formatDate(item.required_date)}
+                </Typography>
+            ),
+        },
+        {
+            key: "total_items",
+            label: "Items",
+            align: "center",
+            width: 75,
+            render: (item) => (
+                <Box
+                    sx={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        minWidth: 30,
+                        px: 1,
+                        py: 0.4,
+                        borderRadius: 1.5,
+                        bgcolor: "action.hover",
+                        color: "text.secondary",
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                    }}
+                >
+                    {item.total_items ?? 0}
+                </Box>
+            ),
+        },
+        {
+            key: "priority",
+            label: "Priority",
+            align: "center",
+            width: 95,
+            render: (item) => (
+                <PriorityChip priority={item.priority} />
+            ),
+        },
+        {
+            key: "status",
+            label: "Status",
+            align: "center",
+            width: 100,
+            render: (item) => (
+                <StatusChip status={item.status} />
+            ),
+        },
+        {
+            key: "actions",
+            label: "Actions",
+            align: "center",
+            width: 130,
+            render: (item) => (
+                <Stack
+                    sx={{
+                        flexDirection: "row",
+                        justifyContent: "center",
+                        alignItems: "center",
+                        gap: 0.5,
+                    }}
+                >
+                    <Tooltip title="View Details">
+                        <IconButton
+                            size="small"
+                            color="primary"
+                            aria-label={`View ${item.pr_number}`}
+                            onClick={() => handleView(item)}
+                            sx={{
+                                width: 30,
+                                height: 30,
+                            }}
+                        >
+                            <VisibilityOutlined fontSize="small" />
+                        </IconButton>
+                    </Tooltip>
 
-                        <TableCell>Request Date</TableCell>
-
-                        <TableCell>Required Date</TableCell>
-
-                        <TableCell align="center">
-                            Items
-                        </TableCell>
-
-                        <TableCell align="center">
-                            Priority
-                        </TableCell>
-
-                        <TableCell align="center">
-                            Status
-                        </TableCell>
-
-                        <TableCell align="center" width={130}>
-                            Actions
-                        </TableCell>
-                    </TableRow>
-                </TableHead>
-
-                <TableBody>
-                    {loading ? (
-                        <TableRow>
-                            <TableCell colSpan={10} align="center">
-                                <Box py={6}>
-                                    <CircularProgress size={30} />
-
-                                    <Typography
-                                        variant="body2"
-                                        color="text.secondary"
-                                        mt={1.5}
-                                    >
-                                        Loading purchase requisitions...
-                                    </Typography>
-                                </Box>
-                            </TableCell>
-                        </TableRow>
-                    ) : filteredRequisitions.length === 0 ? (
-                        <TableRow>
-                            <TableCell colSpan={10} align="center">
-                                <Box py={6}>
-                                    <AssignmentOutlined
-                                        sx={{
-                                            fontSize: 42,
-                                            color: "#94A3B8",
-                                        }}
-                                    />
-
-                                    <Typography
-                                        fontWeight={600}
-                                        color="#334155"
-                                        mt={1}
-                                    >
-                                        No purchase requisitions found
-                                    </Typography>
-
-                                    <Typography
-                                        variant="body2"
-                                        color="text.secondary"
-                                        mt={0.5}
-                                    >
-                                        Try changing your search or filters.
-                                    </Typography>
-                                </Box>
-                            </TableCell>
-                        </TableRow>
-                    ) : (
-                        filteredRequisitions.map((item, index) => (
-                            <TableRow
-                                key={item.id}
-                                hover
+                    {(item.status === "PENDING" ||
+                        item.status === "SUBMITTED") && (
+                        <Tooltip title="Review">
+                            <IconButton
+                                size="small"
+                                color="success"
+                                aria-label={`Review ${item.pr_number}`}
+                                onClick={() => handleReviewClick(item)}
                                 sx={{
-                                    "& td": {
-                                        py: 1.6,
-                                        fontSize: 12.5,
-                                        color: "#334155",
-                                    },
-                                    "&:hover": {
-                                        backgroundColor: "#F8FAFC",
-                                    },
-                                    transition: "background-color 0.15s ease",
+                                    width: 30,
+                                    height: 30,
                                 }}
                             >
-                                <TableCell align="center">
-                                    {index + 1}
-                                </TableCell>
-
-                                <TableCell>
-                                    <Typography
-                                        fontWeight={700}
-                                        fontSize={12.5}
-                                        color="#2563EB"
-                                        sx={{ letterSpacing: 0.1 }}
-                                    >
-                                        {item.pr_number}
-                                    </Typography>
-                                </TableCell>
-
-                                <TableCell>
-                                    <Typography fontSize={12.5}>
-                                        {ITEM_TYPE_LABELS[item.item_type] ||
-                                            item.item_type}
-                                    </Typography>
-                                </TableCell>
-
-                                <TableCell>
-                                    {item.requested_by_name || "-"}
-                                </TableCell>
-
-                                <TableCell>
-                                    {formatDate(item.request_date)}
-                                </TableCell>
-
-                                <TableCell>
-                                    {formatDate(item.required_date)}
-                                </TableCell>
-
-                                <TableCell align="center">
-                                    <Chip
-                                        label={item.total_items ?? 0}
-                                        size="small"
-                                        sx={{
-                                            fontWeight: 600,
-                                            fontSize: 11,
-                                            height: 23,
-                                            minWidth: 30,
-                                            borderRadius: 1.5,
-                                            color: "#475569",
-                                            backgroundColor: "#F1F5F9",
-                                        }}
-                                    />
-                                </TableCell>
-
-                                <TableCell align="center">
-                                    <PriorityChip
-                                        priority={item.priority}
-                                    />
-                                </TableCell>
-
-                                <TableCell align="center">
-                                    <StatusChip status={item.status} />
-                                </TableCell>
-
-                                <TableCell align="center">
-                                    <Stack
-                                        direction="row"
-                                        justifyContent="center"
-                                        spacing={0.25}
-                                    >
-                                        <Tooltip title="View Details">
-                                            <IconButton
-                                                size="small"
-                                                color="primary"
-                                                onClick={() =>
-                                                    handleView(item)
-                                                }
-                                            >
-                                                <VisibilityOutlined fontSize="small" />
-                                            </IconButton>
-                                        </Tooltip>
-
-                                        {(item.status === "PENDING" ||
-                                            item.status === "SUBMITTED") && (
-                                                <Tooltip title="Review">
-                                                    <IconButton
-                                                        size="small"
-                                                        color="success"
-                                                        onClick={() =>
-                                                            handleReviewClick(item)
-                                                        }
-                                                    >
-                                                        <EditNoteOutlined fontSize="small" />
-                                                    </IconButton>
-                                                </Tooltip>
-                                            )}
-
-                                        <Tooltip title="Deactivate">
-                                            <IconButton
-                                                size="small"
-                                                color="error"
-                                                onClick={() =>
-                                                    handleDeactivateClick(
-                                                        item
-                                                    )
-                                                }
-                                            >
-                                                <DeleteOutlined fontSize="small" />
-                                            </IconButton>
-                                        </Tooltip>
-                                    </Stack>
-                                </TableCell>
-                            </TableRow>
-                        ))
+                                <EditNoteOutlined fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
                     )}
-                </TableBody>
-            </Table>
-        </TableContainer>
-    )
-}
+
+                    <Tooltip title="Deactivate">
+                        <IconButton
+                            size="small"
+                            color="error"
+                            aria-label={`Deactivate ${item.pr_number}`}
+                            onClick={() => handleDeactivateClick(item)}
+                            sx={{
+                                width: 30,
+                                height: 30,
+                            }}
+                        >
+                            <DeleteOutlined fontSize="small" />
+                        </IconButton>
+                    </Tooltip>
+                </Stack>
+            ),
+        },
+    ];
+
+    // -----------------------------------------------------
+    // Render Common Table
+    // -----------------------------------------------------
+
+    return (
+        <CommonTable
+            columns={columns}
+            rows={filteredRequisitions}
+            rowKey="id"
+            minWidth={1050}
+            emptyTitle="No purchase requisitions found"
+            emptyDescription="Try changing your search or filters."
+            emptyIcon={<AssignmentOutlined />}
+        />
+    );
+};

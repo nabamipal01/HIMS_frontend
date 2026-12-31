@@ -5,7 +5,6 @@ import {
     Chip,
     Dialog,
     DialogContent,
-    Divider,
     IconButton,
     Stack,
     Typography,
@@ -18,9 +17,11 @@ import WorkspacePremiumRoundedIcon from "@mui/icons-material/WorkspacePremiumRou
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import BadgeRoundedIcon from "@mui/icons-material/BadgeRounded";
 
+import { FormDialog } from "../../../components/common";
 import DoctorDepartmentSection from "./DoctorDepartmentSection";
 import { formatDate } from "../../../services/utils/formatters";
 
+// Reusable detail item.
 function Detail({ label, value }) {
     return (
         <Box
@@ -28,26 +29,31 @@ function Detail({ label, value }) {
                 minWidth: 0,
                 p: 1.5,
                 borderRadius: 2,
-                bgcolor: "#f8fafc",
-                border: "1px solid #f1f5f9",
+                bgcolor: "background.default",
+                border: "1px solid",
+                borderColor: "divider",
             }}
         >
             <Typography
-                fontSize={10}
-                fontWeight={700}
-                color="#94a3b8"
-                textTransform="uppercase"
-                letterSpacing="0.5px"
-                mb={0.7}
+                sx={{
+                    fontSize: 10,
+                    fontWeight: 700,
+                    color: "text.secondary",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.5px",
+                    mb: 0.7,
+                }}
             >
                 {label}
             </Typography>
 
             <Typography
-                fontSize={13}
-                fontWeight={650}
-                color="#334155"
-                sx={{ overflowWrap: "anywhere" }}
+                sx={{
+                    fontSize: 13,
+                    fontWeight: 650,
+                    color: "text.primary",
+                    overflowWrap: "anywhere",
+                }}
             >
                 {value || "—"}
             </Typography>
@@ -55,56 +61,34 @@ function Detail({ label, value }) {
     );
 }
 
-function ProfileSection({ icon, title, description, children }) {
+// Reusable responsive detail grid.
+function DetailGrid({ details }) {
     return (
-        <Box>
-            <Stack
-                direction="row"
-                alignItems="center"
-                spacing={1.25}
-                mb={2}
-            >
-                <Box
-                    sx={{
-                        width: 34,
-                        height: 34,
-                        borderRadius: 2,
-                        bgcolor: "#e0f2f1",
-                        color: "#0f766e",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                    }}
-                >
-                    {icon}
-                </Box>
-
-                <Box>
-                    <Typography
-                        fontSize={14}
-                        fontWeight={750}
-                        color="#172554"
-                    >
-                        {title}
-                    </Typography>
-
-                    <Typography
-                        fontSize={11}
-                        color="#94a3b8"
-                    >
-                        {description}
-                    </Typography>
-                </Box>
-            </Stack>
-
-            {children}
+        <Box
+            sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                    xs: "1fr",
+                    sm: "repeat(2, minmax(0, 1fr))",
+                },
+                gap: 1.5,
+            }}
+        >
+            {details.map(([label, value]) => (
+                <Detail
+                    key={label}
+                    label={label}
+                    value={value}
+                />
+            ))}
         </Box>
     );
 }
 
 export default function DoctorViewDialog({ open, doctor, onClose }) {
-    if (!doctor) return null;
+    if (!open || !doctor) return null;
 
+    // Personal Information
     const personalDetails = [
         ["Gender", doctor.gender],
         ["Date of Birth", formatDate(doctor.date_of_birth)],
@@ -114,6 +98,7 @@ export default function DoctorViewDialog({ open, doctor, onClose }) {
         ["Linked User ID", doctor.user_id],
     ];
 
+    // Medical Registration
     const registrationDetails = [
         ["Registration Number", doctor.registration_number],
         ["Registration Council", doctor.registration_council],
@@ -121,17 +106,37 @@ export default function DoctorViewDialog({ open, doctor, onClose }) {
         ["Registration Expiry", formatDate(doctor.registration_expiry)],
     ];
 
+    // Professional Information
     const professionalDetails = [
         ["Qualification", doctor.qualification],
         ["Specialization", doctor.specialization],
         ["Designation", doctor.designation],
         [
             "Experience",
-            doctor.experience_years != null && doctor.experience_years !== ""
+            doctor.experience_years != null &&
+            doctor.experience_years !== ""
                 ? `${doctor.experience_years} years`
                 : "—",
         ],
     ];
+
+    // Record Information
+    const recordDetails = [
+        [
+            "Created At",
+            doctor.created_at
+                ? new Date(doctor.created_at).toLocaleString("en-IN")
+                : "—",
+        ],
+        [
+            "Last Updated",
+            doctor.updated_at
+                ? new Date(doctor.updated_at).toLocaleString("en-IN")
+                : "—",
+        ],
+    ];
+
+    const isActive = doctor.is_active !== false;
 
     return (
         <Dialog
@@ -140,46 +145,57 @@ export default function DoctorViewDialog({ open, doctor, onClose }) {
             fullWidth
             maxWidth="md"
             scroll="paper"
-            PaperProps={{
-                sx: {
-                    borderRadius: 3,
-                    overflow: "hidden",
-                    bgcolor: "#ffffff",
+            slotProps={{
+                paper: {
+                    sx: {
+                        borderRadius: 3,
+                        overflow: "hidden",
+                        bgcolor: "background.paper",
+                    },
                 },
             }}
         >
-            {/* Profile header */}
+            {/* Profile Header */}
             <Box
                 sx={{
-                    background:
-                        "linear-gradient(120deg, #102a43 0%, #164e63 60%, #0f766e 100%)",
+                    background: (theme) =>
+                        `linear-gradient(120deg, ${theme.palette.primary.dark} 0%, ${theme.palette.primary.main} 100%)`,
                     color: "#ffffff",
                     px: { xs: 2, sm: 3 },
                     py: 3,
                 }}
             >
-
+                {/* Header Title */}
                 <Stack
                     direction="row"
-                    alignItems="flex-start"
-                    sx={{ width: "100%" }}
+                    sx={{
+                        width: "100%",
+                        alignItems: "flex-start",
+                    }}
                 >
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Box
+                        sx={{
+                            flex: 1,
+                            minWidth: 0,
+                        }}
+                    >
                         <Typography
-                            fontSize={11}
-                            fontWeight={700}
-                            letterSpacing="1px"
-                            color="#a7f3d0"
-                            textTransform="uppercase"
+                            sx={{
+                                fontSize: 20,
+                                fontWeight: 750,
+                                mt: 0.5,
+                            }}
                         >
-                            Medical Staff
-                        </Typography>
-
-                        <Typography fontSize={20} fontWeight={750} mt={0.5}>
                             Doctor Profile
                         </Typography>
 
-                        <Typography fontSize={12} color="#cbd5e1" mt={0.5}>
+                        <Typography
+                            sx={{
+                                fontSize: 12,
+                                color: "rgba(255,255,255,0.75)",
+                                mt: 0.5,
+                            }}
+                        >
                             Professional and personal information
                         </Typography>
                     </Box>
@@ -187,22 +203,31 @@ export default function DoctorViewDialog({ open, doctor, onClose }) {
                     <IconButton
                         onClick={onClose}
                         size="small"
+                        aria-label="Close doctor profile"
                         sx={{
                             ml: 2,
                             flexShrink: 0,
                             color: "#ffffff",
+                            "&:hover": {
+                                bgcolor: "rgba(255,255,255,0.12)",
+                            },
                         }}
                     >
                         <CloseRoundedIcon fontSize="small" />
                     </IconButton>
                 </Stack>
 
-
+                {/* Doctor Summary */}
                 <Stack
                     direction={{ xs: "column", sm: "row" }}
-                    alignItems={{ xs: "flex-start", sm: "center" }}
                     spacing={2}
-                    mt={3}
+                    sx={{
+                        alignItems: {
+                            xs: "flex-start",
+                            sm: "center",
+                        },
+                        mt: 3,
+                    }}
                 >
                     <Avatar
                         src={doctor.profile_photo || undefined}
@@ -212,28 +237,37 @@ export default function DoctorViewDialog({ open, doctor, onClose }) {
                             height: 84,
                             fontSize: 30,
                             fontWeight: 700,
-                            bgcolor: "#ccfbf1",
-                            color: "#0f766e",
+                            bgcolor: "primary.light",
+                            color: "primary.dark",
                             border: "3px solid rgba(255,255,255,0.85)",
-                            boxShadow: "0 4px 14px rgba(0,0,0,0.15)",
+                            boxShadow: 2,
                         }}
                     >
                         {doctor.full_name?.charAt(0)?.toUpperCase()}
                     </Avatar>
 
-                    <Box flex={1} minWidth={0}>
+                    <Box
+                        sx={{
+                            flex: 1,
+                            minWidth: 0,
+                        }}
+                    >
                         <Typography
-                            fontSize={21}
-                            fontWeight={750}
-                            sx={{ overflowWrap: "anywhere" }}
+                            sx={{
+                                fontSize: 21,
+                                fontWeight: 750,
+                                overflowWrap: "anywhere",
+                            }}
                         >
                             {doctor.full_name || "Unnamed Doctor"}
                         </Typography>
 
                         <Typography
-                            fontSize={13}
-                            color="#ccfbf1"
-                            mt={0.4}
+                            sx={{
+                                fontSize: 13,
+                                color: "rgba(255,255,255,0.85)",
+                                mt: 0.4,
+                            }}
                         >
                             {doctor.designation || "Doctor"}
                             {doctor.specialization
@@ -241,11 +275,14 @@ export default function DoctorViewDialog({ open, doctor, onClose }) {
                                 : ""}
                         </Typography>
 
+                        {/* Doctor ID and Status */}
                         <Stack
                             direction="row"
-                            flexWrap="wrap"
-                            gap={1}
-                            mt={1.5}
+                            sx={{
+                                gap: 1,
+                                mt: 1.5,
+                                flexWrap: "wrap",
+                            }}
                         >
                             <Chip
                                 size="small"
@@ -257,17 +294,17 @@ export default function DoctorViewDialog({ open, doctor, onClose }) {
                                     border: "1px solid rgba(255,255,255,0.2)",
                                     fontWeight: 650,
                                     "& .MuiChip-icon": {
-                                        color: "#a7f3d0",
+                                        color: "primary.light",
                                     },
                                 }}
                             />
 
                             <Chip
                                 size="small"
-                                label={doctor.is_active ? "Active" : "Inactive"}
+                                label={isActive ? "Active" : "Inactive"}
                                 sx={{
-                                    color: doctor.is_active ? "#bbf7d0" : "#e2e8f0",
-                                    bgcolor: doctor.is_active
+                                    color: isActive ? "#bbf7d0" : "#e2e8f0",
+                                    bgcolor: isActive
                                         ? "rgba(22,163,74,0.2)"
                                         : "rgba(148,163,184,0.2)",
                                     border: "1px solid rgba(255,255,255,0.15)",
@@ -279,162 +316,60 @@ export default function DoctorViewDialog({ open, doctor, onClose }) {
                 </Stack>
             </Box>
 
-            {/* Profile details */}
+            {/* Profile Details */}
             <DialogContent
                 sx={{
                     p: { xs: 2, sm: 3 },
-                    bgcolor: "#ffffff",
+                    bgcolor: "background.default",
                 }}
             >
-                <Stack spacing={3}>
-                    {/* Personal information */}
-                    <ProfileSection
+                <Stack spacing={2.5}>
+
+                    {/* Personal Information */}
+                    <FormDialog
                         icon={<PersonRoundedIcon fontSize="small" />}
                         title="Personal Information"
                         description="Basic details and contact information"
                     >
-                        <Box
-                            sx={{
-                                display: "grid",
-                                gridTemplateColumns: {
-                                    xs: "1fr",
-                                    sm: "repeat(2, minmax(0, 1fr))",
-                                },
-                                gap: 1.5,
-                            }}
-                        >
-                            {personalDetails.map(([label, value]) => (
-                                <Detail
-                                    key={label}
-                                    label={label}
-                                    value={value}
-                                />
-                            ))}
-                        </Box>
-                    </ProfileSection>
+                        <DetailGrid details={personalDetails} />
+                    </FormDialog>
 
-                    <Divider sx={{ borderColor: "#eef2f6" }} />
-
-                    {/* Registration */}
-                    <ProfileSection
+                    {/* Medical Registration */}
+                    <FormDialog
                         icon={<WorkspacePremiumRoundedIcon fontSize="small" />}
                         title="Medical Registration"
                         description="Professional registration and licensing details"
                     >
-                        <Box
-                            sx={{
-                                display: "grid",
-                                gridTemplateColumns: {
-                                    xs: "1fr",
-                                    sm: "repeat(2, minmax(0, 1fr))",
-                                },
-                                gap: 1.5,
-                            }}
-                        >
-                            {registrationDetails.map(([label, value]) => (
-                                <Detail
-                                    key={label}
-                                    label={label}
-                                    value={value}
-                                />
-                            ))}
-                        </Box>
-                    </ProfileSection>
+                        <DetailGrid details={registrationDetails} />
+                    </FormDialog>
 
-                    <Divider sx={{ borderColor: "#eef2f6" }} />
-
-                    {/* Professional information */}
-                    <ProfileSection
+                    {/* Professional Information */}
+                    <FormDialog
                         icon={<MedicalServicesRoundedIcon fontSize="small" />}
                         title="Professional Information"
                         description="Qualifications, specialization and experience"
                     >
-                        <Box
-                            sx={{
-                                display: "grid",
-                                gridTemplateColumns: {
-                                    xs: "1fr",
-                                    sm: "repeat(2, minmax(0, 1fr))",
-                                },
-                                gap: 1.5,
-                            }}
-                        >
-                            {professionalDetails.map(([label, value]) => (
-                                <Detail
-                                    key={label}
-                                    label={label}
-                                    value={value}
-                                />
-                            ))}
-                        </Box>
-                    </ProfileSection>
+                        <DetailGrid details={professionalDetails} />
+                    </FormDialog>
 
-                    <Divider sx={{ borderColor: "#eef2f6" }} />
+                    {/* Record Information */}
+                    <FormDialog
+                        icon={<CalendarMonthRoundedIcon fontSize="small" />}
+                        title="Record Information"
+                        description="Doctor profile creation and update details"
+                    >
+                        <DetailGrid details={recordDetails} />
+                    </FormDialog>
 
-                    {/* Record information */}
-                    <Box>
-                        <Stack
-                            direction="row"
-                            alignItems="center"
-                            spacing={1}
-                            mb={1.5}
-                        >
-                            <CalendarMonthRoundedIcon
-                                sx={{ fontSize: 18, color: "#0f766e" }}
-                            />
-
-                            <Typography
-                                fontSize={13}
-                                fontWeight={750}
-                                color="#172554"
-                            >
-                                Record Information
-                            </Typography>
-                        </Stack>
-
-                        <Box
-                            sx={{
-                                display: "grid",
-                                gridTemplateColumns: {
-                                    xs: "1fr",
-                                    sm: "repeat(2, minmax(0, 1fr))",
-                                },
-                                gap: 1.5,
-                            }}
-                        >
-                            <Detail
-                                label="Created At"
-                                value={
-                                    doctor.created_at
-                                        ? new Date(doctor.created_at).toLocaleString(
-                                            "en-IN"
-                                        )
-                                        : "—"
-                                }
-                            />
-
-                            <Detail
-                                label="Last Updated"
-                                value={
-                                    doctor.updated_at
-                                        ? new Date(doctor.updated_at).toLocaleString(
-                                            "en-IN"
-                                        )
-                                        : "—"
-                                }
-                            />
-                        </Box>
-                    </Box>
-
-                    <Divider sx={{ borderColor: "#eef2f6" }} />
-
-                    <ProfileSection
+                    {/* Department Assignments */}
+                    <FormDialog
                         icon={<MedicalServicesRoundedIcon fontSize="small" />}
                         title="Department Assignments"
                         description="Departments associated with this doctor"
                     >
                         <DoctorDepartmentSection doctorId={doctor.id} />
-                    </ProfileSection>
+                    </FormDialog>
+
                 </Stack>
             </DialogContent>
         </Dialog>

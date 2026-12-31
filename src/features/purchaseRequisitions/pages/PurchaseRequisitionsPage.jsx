@@ -36,10 +36,10 @@ import {
     AssignmentOutlined,
     Close,
     DeleteOutlined,
-    EditNoteOutlined,
     Search,
-    VisibilityOutlined,
 } from "@mui/icons-material";
+
+import { RefreshCw } from "lucide-react";
 
 import {
     getPurchaseRequisitions,
@@ -47,11 +47,17 @@ import {
     deactivatePurchaseRequisition,
 } from "../api/purchaseRequisitionsApi";
 
+import {
+    PageContainer,
+    PageHeader,
+} from "../../../components/common";
+
 import PurchaseRequisitionForm from "../components/PurchaseRequisitionForm";
-import { RefreshCw } from "lucide-react";
 import { PurchaseRequisitionTable } from "../components/PurchaseRequisitionTable";
-import { formatDate } from "../../../services/utils/formatters";
 import PurchaseRequisitionReviewDialog from "../components/PurchaseRequisitionReviewDialog";
+
+import { formatDate } from "../../../services/utils/formatters";
+import PurchaseRequisitionViewDialog from "../components/PurchaseRequisitionViewDialog";
 
 // ---------------------------------------------------------
 // Constants
@@ -66,34 +72,34 @@ const INITIAL_FILTERS = {
 const STATUS_CONFIG = {
     SUBMITTED: {
         label: "Submitted",
-        color: "#2563EB",
+        color: "primary.main",
     },
     PENDING: {
         label: "Pending",
-        color: "#D97706",
+        color: "warning.main",
     },
     APPROVED: {
         label: "Approved",
-        color: "#15803D",
+        color: "success.main",
     },
     REJECTED: {
         label: "Rejected",
-        color: "#DC2626",
+        color: "error.main",
     },
 };
 
 const PRIORITY_CONFIG = {
     NORMAL: {
         label: "Normal",
-        color: "#64748B",
+        color: "text.secondary",
     },
     HIGH: {
         label: "High",
-        color: "#D97706",
+        color: "warning.main",
     },
     URGENT: {
         label: "Urgent",
-        color: "#DC2626",
+        color: "error.main",
     },
 };
 
@@ -108,36 +114,32 @@ const ITEM_TYPE_LABELS = {
 
 const getResponseData = (response) => {
     const data = response?.data?.data;
+
     return Array.isArray(data)
         ? data
         : data?.results ?? [];
 };
 
-// const formatDate = (date) => {
-//     if (!date) return "-";
-
-//     return new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
-//         day: "2-digit",
-//         month: "short",
-//         year: "numeric",
-//     });
-// };
+// ---------------------------------------------------------
+// Reusable display components
+// ---------------------------------------------------------
 
 const StatusChip = ({ status }) => {
     const config = STATUS_CONFIG[status] || {
         label: status || "Unknown",
-        color: "#64748B",
+        color: "text.secondary",
     };
 
     return (
         <Typography
             component="span"
             sx={{
-                fontWeight: 600,
-                fontSize: 11,
+                display: "inline-block",
                 minWidth: 82,
-                borderRadius: 1.5,
                 color: config.color,
+                fontSize: 11.5,
+                fontWeight: 700,
+                whiteSpace: "nowrap",
             }}
         >
             {config.label}
@@ -148,16 +150,16 @@ const StatusChip = ({ status }) => {
 const PriorityChip = ({ priority }) => {
     const config = PRIORITY_CONFIG[priority] || {
         label: priority || "Normal",
-        color: "#64748B",
+        color: "text.secondary",
     };
 
     return (
         <Typography
             component="span"
             sx={{
+                color: config.color,
                 fontSize: 12,
                 fontWeight: 600,
-                color: config.color,
                 whiteSpace: "nowrap",
             }}
         >
@@ -165,6 +167,45 @@ const PriorityChip = ({ priority }) => {
         </Typography>
     );
 };
+
+const SectionTitle = ({ children }) => (
+    <Typography
+        sx={{
+            mb: 1.5,
+            color: "text.primary",
+            fontSize: 13,
+            fontWeight: 700,
+        }}
+    >
+        {children}
+    </Typography>
+);
+
+const DetailField = ({ label, value }) => (
+    <Box sx={{ minWidth: 0 }}>
+        <Typography
+            sx={{
+                color: "text.secondary",
+                fontSize: 11.5,
+                fontWeight: 500,
+            }}
+        >
+            {label}
+        </Typography>
+
+        <Typography
+            sx={{
+                mt: 0.4,
+                color: "text.primary",
+                fontSize: 12.5,
+                fontWeight: 600,
+                overflowWrap: "anywhere",
+            }}
+        >
+            {value ?? "-"}
+        </Typography>
+    </Box>
+);
 
 // ---------------------------------------------------------
 // Main component
@@ -183,7 +224,6 @@ const PurchaseRequisitionsPage = () => {
     const [selectedRequisition, setSelectedRequisition] = useState(null);
 
     const [deactivateDialogOpen, setDeactivateDialogOpen] = useState(false);
-
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
     const [detailsLoading, setDetailsLoading] = useState(false);
@@ -225,16 +265,15 @@ const PurchaseRequisitionsPage = () => {
             setLoading(true);
 
             const response = await getPurchaseRequisitions();
-
             const data = getResponseData(response);
-            console.log(data);
+
             setRequisitions(Array.isArray(data) ? data : []);
         } catch (error) {
             console.error("Error fetching purchase requisitions:", error);
 
             showSnackbar(
                 error?.response?.data?.message ||
-                "Failed to load purchase requisitions.",
+                    "Failed to load purchase requisitions.",
                 "error"
             );
         } finally {
@@ -264,27 +303,25 @@ const PurchaseRequisitionsPage = () => {
                     item.purpose?.toLowerCase().includes(search)
                 );
             })
-            .filter((item) => {
-                return (
+            .filter(
+                (item) =>
                     filters.itemType === "ALL" ||
                     item.item_type === filters.itemType
-                );
-            })
-            .filter((item) => {
-                return (
+            )
+            .filter(
+                (item) =>
                     filters.priority === "ALL" ||
                     item.priority === filters.priority
-                );
-            })
-            .filter((item) => {
-                return (
+            )
+            .filter(
+                (item) =>
                     filters.status === "ALL" ||
                     item.status === filters.status
-                );
-            })
-            .sort((a, b) => {
-                return new Date(b.created_at) - new Date(a.created_at);
-            });
+            )
+            .sort(
+                (a, b) =>
+                    new Date(b.created_at) - new Date(a.created_at)
+            );
     }, [requisitions, searchText, filters]);
 
     const handleFilterChange = (field, value) => {
@@ -311,14 +348,17 @@ const PurchaseRequisitionsPage = () => {
     const statistics = useMemo(
         () => ({
             total: activeRequisitions.length,
+
             pending: activeRequisitions.filter(
                 (item) =>
                     item.status === "PENDING" ||
                     item.status === "SUBMITTED"
             ).length,
+
             approved: activeRequisitions.filter(
                 (item) => item.status === "APPROVED"
             ).length,
+
             rejected: activeRequisitions.filter(
                 (item) => item.status === "REJECTED"
             ).length,
@@ -352,8 +392,8 @@ const PurchaseRequisitionsPage = () => {
 
             setDetailsError(
                 error?.response?.data?.message ||
-                error?.message ||
-                "Failed to load requisition details."
+                    error?.message ||
+                    "Failed to load requisition details."
             );
         } finally {
             setDetailsLoading(false);
@@ -402,13 +442,15 @@ const PurchaseRequisitionsPage = () => {
             setDeactivateDialogOpen(false);
             setSelectedRequisition(null);
 
-            showSnackbar("Purchase requisition deactivated successfully.");
+            showSnackbar(
+                "Purchase requisition deactivated successfully."
+            );
         } catch (error) {
             console.error("Error deactivating requisition:", error);
 
             showSnackbar(
                 error?.response?.data?.message ||
-                "Failed to deactivate purchase requisition.",
+                    "Failed to deactivate purchase requisition.",
                 "error"
             );
         } finally {
@@ -433,11 +475,12 @@ const PurchaseRequisitionsPage = () => {
             prev.map((item) =>
                 item.id === reviewRequisition?.id
                     ? {
-                        ...item,
-                        ...(updatedRequisition || {}),
-                        status: updatedRequisition?.status ||
-                            reviewRequisition.status,
-                    }
+                          ...item,
+                          ...(updatedRequisition || {}),
+                          status:
+                              updatedRequisition?.status ||
+                              reviewRequisition.status,
+                      }
                     : item
             )
         );
@@ -465,7 +508,10 @@ const PurchaseRequisitionsPage = () => {
     };
 
     const handleCreated = (createdRequisition) => {
-        setRequisitions((prev) => [createdRequisition, ...prev]);
+        setRequisitions((prev) => [
+            createdRequisition,
+            ...prev,
+        ]);
 
         setCreateDialogOpen(false);
 
@@ -480,62 +526,38 @@ const PurchaseRequisitionsPage = () => {
     // -----------------------------------------------------
 
     return (
-        <Box sx={{ width: "100%" }}>
+        <PageContainer>
             {/* Page Header */}
-            <Stack
-                direction={{ xs: "column", sm: "row" }}
-                justifyContent="space-between"
-                alignItems={{ xs: "flex-start", sm: "center" }}
-                spacing={2}
-                mb={3}
-            >
-                <Box>
-                    <Stack direction="row" alignItems="center" spacing={1}>
-                        <AssignmentOutlined
-                            sx={{ color: "#2563EB", fontSize: 27 }}
-                        />
 
-                        <Typography
-                            variant="h5"
-                            fontWeight={700}
-                            color="#1E293B"
-                            sx={{ fontSize: { xs: 20, sm: 22 }, letterSpacing: -0.4 }}
-                        >
-                            Purchase Requisitions
-                        </Typography>
-                    </Stack>
-
-                    <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{ mt: 0.5, fontSize: 12.5 }}
+            <PageHeader
+                title="Purchase Requisitions"
+                subtitle="Manage and track hospital purchase requests."
+                icon={<AssignmentOutlined />}
+                action={
+                    <Button
+                        variant="contained"
+                        startIcon={<Add />}
+                        onClick={handleCreateClick}
+                        sx={{
+                            px: 2,
+                            py: 0.9,
+                            borderRadius: 1.8,
+                            fontSize: 13,
+                            fontWeight: 600,
+                            textTransform: "none",
+                            boxShadow: "none",
+                            "&:hover": {
+                                boxShadow: 1,
+                            },
+                        }}
                     >
-                        Manage and track hospital purchase requests.
-                    </Typography>
-                </Box>
-
-                <Button
-                    variant="contained"
-                    startIcon={<Add />}
-                    onClick={handleCreateClick}
-                    sx={{
-                        textTransform: "none",
-                        fontWeight: 600,
-                        px: 2,
-                        py: 0.9,
-                        fontSize: 13,
-                        borderRadius: 1.8,
-                        boxShadow: "none",
-                        "&:hover": {
-                            boxShadow: "0 3px 8px rgba(37,99,235,0.18)",
-                        },
-                    }}
-                >
-                    Create Requisition
-                </Button>
-            </Stack>
+                        Create Requisition
+                    </Button>
+                }
+            />
 
             {/* Statistics */}
+
             <Box
                 sx={{
                     display: "grid",
@@ -551,53 +573,55 @@ const PurchaseRequisitionsPage = () => {
                     {
                         label: "Total Requisitions",
                         value: statistics.total,
-                        color: "#2563EB",
+                        color: "primary.main",
                     },
                     {
                         label: "Pending Review",
                         value: statistics.pending,
-                        color: "#D97706",
+                        color: "warning.main",
                     },
                     {
                         label: "Approved",
                         value: statistics.approved,
-                        color: "#16A34A",
+                        color: "success.main",
                     },
                     {
                         label: "Rejected",
                         value: statistics.rejected,
-                        color: "#DC2626",
+                        color: "error.main",
                     },
                 ].map((stat) => (
                     <Paper
                         key={stat.label}
                         elevation={0}
                         sx={{
+                            minWidth: 0,
                             px: 2,
                             py: 1.75,
-                            border: "1px solid #E2E8F0",
+                            border: 1,
+                            borderColor: "divider",
                             borderRadius: 2,
-                            minWidth: 0,
-                            backgroundColor: "#FFFFFF",
+                            bgcolor: "background.paper",
                             transition: "border-color 0.2s ease",
                             "&:hover": {
-                                borderColor: "#CBD5E1",
+                                borderColor: "action.disabled",
                             },
                         }}
                     >
                         <Typography
-                            variant="body2"
-                            color="#64748B"
-                            fontWeight={500}
-                            sx={{ fontSize: 12 }}
+                            sx={{
+                                color: "text.secondary",
+                                fontSize: 12,
+                                fontWeight: 500,
+                            }}
                         >
                             {stat.label}
                         </Typography>
 
                         <Typography
                             sx={{
-                                color: stat.color,
                                 mt: 0.5,
+                                color: stat.color,
                                 fontSize: 24,
                                 fontWeight: 700,
                                 lineHeight: 1.2,
@@ -610,55 +634,78 @@ const PurchaseRequisitionsPage = () => {
             </Box>
 
             {/* Listing Container */}
+
             <Paper
                 elevation={0}
                 sx={{
-                    border: "1px solid #E2E8F0",
-                    borderRadius: 2.5,
                     overflow: "hidden",
-                    backgroundColor: "#FFFFFF",
+                    border: 1,
+                    borderColor: "divider",
+                    borderRadius: 2.5,
+                    bgcolor: "background.paper",
                 }}
             >
                 {/* Search and Filters */}
+
                 <Box sx={{ p: 2 }}>
                     <Stack
-                        direction={{ xs: "column", lg: "row" }}
-                        spacing={1.5}
-                        alignItems={{ xs: "stretch", lg: "center" }}
+                        sx={{
+                            flexDirection: {
+                                xs: "column",
+                                lg: "row",
+                            },
+                            alignItems: {
+                                xs: "stretch",
+                                lg: "center",
+                            },
+                            gap: 1.5,
+                        }}
                     >
                         <TextField
                             size="small"
+                            fullWidth
                             placeholder="Search PR number, requester or purpose..."
                             value={searchText}
-                            onChange={(e) => setSearchText(e.target.value)}
+                            onChange={(e) =>
+                                setSearchText(e.target.value)
+                            }
                             sx={{
                                 flex: 1,
-                                minWidth: { lg: 280 },
+                                minWidth: {
+                                    lg: 280,
+                                },
                                 "& .MuiOutlinedInput-root": {
                                     borderRadius: 1.8,
+                                    bgcolor: "background.paper",
                                     fontSize: 12.5,
-                                    backgroundColor: "#FFFFFF",
                                 },
                             }}
-                            InputProps={{
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <Search
-                                            fontSize="small"
-                                            color="action"
-                                        />
-                                    </InputAdornment>
-                                ),
+                            slotProps={{
+                                input: {
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <Search
+                                                fontSize="small"
+                                                color="action"
+                                            />
+                                        </InputAdornment>
+                                    ),
+                                },
                             }}
                         />
 
                         <Stack
-                            direction="row"
-                            spacing={1}
-                            flexWrap="wrap"
-                            useFlexGap
+                            sx={{
+                                flexDirection: "row",
+                                flexWrap: "wrap",
+                                alignItems: "center",
+                                gap: 1,
+                            }}
                         >
-                            <FormControl size="small" sx={{ minWidth: 145 }}>
+                            <FormControl
+                                size="small"
+                                sx={{ minWidth: 145 }}
+                            >
                                 <Select
                                     value={filters.itemType}
                                     onChange={(e) =>
@@ -670,11 +717,13 @@ const PurchaseRequisitionsPage = () => {
                                     displayEmpty
                                     sx={{
                                         borderRadius: 1.8,
+                                        bgcolor: "background.paper",
                                         fontSize: 12.5,
-                                        backgroundColor: "#FFFFFF",
                                     }}
                                 >
-                                    <MenuItem value="ALL">All Item Types</MenuItem>
+                                    <MenuItem value="ALL">
+                                        All Item Types
+                                    </MenuItem>
                                     <MenuItem value="MEDICINE">
                                         Medicine
                                     </MenuItem>
@@ -684,7 +733,10 @@ const PurchaseRequisitionsPage = () => {
                                 </Select>
                             </FormControl>
 
-                            <FormControl size="small" sx={{ minWidth: 120 }}>
+                            <FormControl
+                                size="small"
+                                sx={{ minWidth: 120 }}
+                            >
                                 <Select
                                     value={filters.priority}
                                     onChange={(e) =>
@@ -696,18 +748,29 @@ const PurchaseRequisitionsPage = () => {
                                     displayEmpty
                                     sx={{
                                         borderRadius: 1.8,
+                                        bgcolor: "background.paper",
                                         fontSize: 12.5,
-                                        backgroundColor: "#FFFFFF",
                                     }}
                                 >
-                                    <MenuItem value="ALL">All Priorities</MenuItem>
-                                    <MenuItem value="NORMAL">Normal</MenuItem>
-                                    <MenuItem value="HIGH">High</MenuItem>
-                                    <MenuItem value="URGENT">Urgent</MenuItem>
+                                    <MenuItem value="ALL">
+                                        All Priorities
+                                    </MenuItem>
+                                    <MenuItem value="NORMAL">
+                                        Normal
+                                    </MenuItem>
+                                    <MenuItem value="HIGH">
+                                        High
+                                    </MenuItem>
+                                    <MenuItem value="URGENT">
+                                        Urgent
+                                    </MenuItem>
                                 </Select>
                             </FormControl>
 
-                            <FormControl size="small" sx={{ minWidth: 130 }}>
+                            <FormControl
+                                size="small"
+                                sx={{ minWidth: 130 }}
+                            >
                                 <Select
                                     value={filters.status}
                                     onChange={(e) =>
@@ -719,17 +782,25 @@ const PurchaseRequisitionsPage = () => {
                                     displayEmpty
                                     sx={{
                                         borderRadius: 1.8,
+                                        bgcolor: "background.paper",
                                         fontSize: 12.5,
-                                        backgroundColor: "#FFFFFF",
                                     }}
                                 >
-                                    <MenuItem value="ALL">All Statuses</MenuItem>
+                                    <MenuItem value="ALL">
+                                        All Statuses
+                                    </MenuItem>
                                     <MenuItem value="SUBMITTED">
                                         Submitted
                                     </MenuItem>
-                                    <MenuItem value="PENDING">Pending</MenuItem>
-                                    <MenuItem value="APPROVED">Approved</MenuItem>
-                                    <MenuItem value="REJECTED">Rejected</MenuItem>
+                                    <MenuItem value="PENDING">
+                                        Pending
+                                    </MenuItem>
+                                    <MenuItem value="APPROVED">
+                                        Approved
+                                    </MenuItem>
+                                    <MenuItem value="REJECTED">
+                                        Rejected
+                                    </MenuItem>
                                 </Select>
                             </FormControl>
 
@@ -738,11 +809,17 @@ const PurchaseRequisitionsPage = () => {
                                 color="inherit"
                                 onClick={clearFilters}
                                 sx={{
-                                    textTransform: "none",
-                                    borderRadius: 2,
-                                    whiteSpace: "nowrap",
+                                    px: 1.8,
+                                    borderRadius: 1.8,
+                                    borderColor: "divider",
+                                    color: "error.main",
                                     fontSize: 12.5,
-                                    color: "red"
+                                    textTransform: "none",
+                                    whiteSpace: "nowrap",
+                                    "&:hover": {
+                                        borderColor: "error.main",
+                                        bgcolor: "action.hover",
+                                    },
                                 }}
                             >
                                 Clear
@@ -753,26 +830,31 @@ const PurchaseRequisitionsPage = () => {
 
                 <Divider />
 
-                {/* Result Count */}
+                {/* Result Count and Refresh */}
+
                 <Box
                     sx={{
                         px: 2,
                         py: 1.25,
                         display: "flex",
-                        justifyContent: "space-between",
                         alignItems: "center",
-                        backgroundColor: "#FFFFFF",
+                        justifyContent: "space-between",
+                        bgcolor: "background.paper",
                     }}
                 >
                     <Typography
-                        variant="body2"
-                        color="text.secondary"
+                        sx={{
+                            color: "text.secondary",
+                            fontSize: 12,
+                        }}
                     >
                         Showing{" "}
                         <Box
                             component="span"
-                            fontWeight={700}
-                            color="text.primary"
+                            sx={{
+                                color: "text.primary",
+                                fontWeight: 700,
+                            }}
                         >
                             {filteredRequisitions.length}
                         </Box>{" "}
@@ -780,17 +862,27 @@ const PurchaseRequisitionsPage = () => {
                     </Typography>
 
                     <Tooltip title="Refresh">
-                        <IconButton
-                            size="small"
-                            onClick={fetchRequisitions}
-                            disabled={loading}
-                        >
-                            <RefreshCw fontSize="small" />
-                        </IconButton>
+                        <span>
+                            <IconButton
+                                size="small"
+                                onClick={fetchRequisitions}
+                                disabled={loading}
+                                sx={{
+                                    color: "text.secondary",
+                                    "&:hover": {
+                                        color: "primary.main",
+                                        bgcolor: "action.hover",
+                                    },
+                                }}
+                            >
+                                <RefreshCw size={16} />
+                            </IconButton>
+                        </span>
                     </Tooltip>
                 </Box>
 
                 {/* Table */}
+
                 <PurchaseRequisitionTable
                     loading={loading}
                     filteredRequisitions={filteredRequisitions}
@@ -804,459 +896,67 @@ const PurchaseRequisitionsPage = () => {
             </Paper>
 
             {/* View Requisition Details Dialog */}
-            <Dialog
-                open={Boolean(selectedRequisition) && !deactivateDialogOpen}
+
+            <PurchaseRequisitionViewDialog
+                open={
+                    Boolean(selectedRequisition) &&
+                    !deactivateDialogOpen
+                }
                 onClose={closeViewDialog}
-                fullWidth
-                maxWidth="md"
-            >
-                <DialogTitle
-                    sx={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        pb: 1.5,
-                    }}
-                >
-                    <Box>
-                        <Typography fontWeight={700} fontSize={18} color="#1E293B">
-                            Purchase Requisition Details
-                        </Typography>
-
-                        <Typography fontSize={12} color="text.secondary" sx={{ mt: 0.4 }}>
-                            {selectedRequisition?.pr_number}
-                        </Typography>
-                    </Box>
-
-                    <IconButton
-                        onClick={closeViewDialog}
-                        size="small"
-                        disabled={detailsLoading}
-                    >
-                        <Close fontSize="small" />
-                    </IconButton>
-                </DialogTitle>
-
-                <Divider />
-
-                <DialogContent sx={{ p: 2.5 }}>
-                    {detailsLoading ? (
-                        <Stack
-                            alignItems="center"
-                            justifyContent="center"
-                            spacing={1.5}
-                            sx={{ py: 6 }}
-                        >
-                            <CircularProgress size={28} />
-
-                            <Typography fontSize={12.5} color="text.secondary">
-                                Loading requisition details...
-                            </Typography>
-                        </Stack>
-                    ) : detailsError ? (
-                        <Alert severity="error">{detailsError}</Alert>
-                    ) : selectedRequisition ? (
-                        <Stack spacing={2.5}>
-                            {/* Status and Priority */}
-                            <Stack
-                                direction="row"
-                                justifyContent="space-between"
-                                alignItems="center"
-                                sx={{
-                                    p: 1.5,
-                                    border: "1px solid #E2E8F0",
-                                    borderRadius: 2,
-                                    bgcolor: "#F8FAFC",
-                                }}
-                            >
-                                <Box>
-                                    <Typography fontSize={11.5} color="#64748B">
-                                        Status
-                                    </Typography>
-
-                                    <Box sx={{ mt: 0.5 }}>
-                                        <StatusChip status={selectedRequisition.status} />
-                                    </Box>
-                                </Box>
-
-                                <Box>
-                                    <Typography fontSize={11.5} color="#64748B">
-                                        Priority
-                                    </Typography>
-
-                                    <Box sx={{ mt: 0.5 }}>
-                                        <PriorityChip
-                                            priority={selectedRequisition.priority}
-                                        />
-                                    </Box>
-                                </Box>
-                            </Stack>
-
-                            {/* Requisition Information */}
-                            <Box>
-                                <Typography
-                                    fontSize={13}
-                                    fontWeight={700}
-                                    color="#1E293B"
-                                    mb={1.5}
-                                >
-                                    Requisition Information
-                                </Typography>
-
-                                <Box
-                                    sx={{
-                                        display: "grid",
-                                        gridTemplateColumns: {
-                                            xs: "1fr",
-                                            sm: "repeat(3, minmax(0, 1fr))",
-                                        },
-                                        gap: 2,
-                                    }}
-                                >
-                                    {[
-                                        [
-                                            "Item Type",
-                                            ITEM_TYPE_LABELS[selectedRequisition.item_type] ||
-                                            selectedRequisition.item_type,
-                                        ],
-                                        ["Requested By", selectedRequisition.requested_by_name],
-                                        ["Request Date", formatDate(selectedRequisition.request_date)],
-                                        ["Required Date", formatDate(selectedRequisition.required_date)],
-                                        ["Total Items", selectedRequisition.total_items],
-                                        ["Reviewed By", selectedRequisition.reviewed_by_name],
-                                    ].map(([label, value]) => (
-                                        <Box key={label} sx={{ minWidth: 0 }}>
-                                            <Typography
-                                                fontSize={11.5}
-                                                color="#64748B"
-                                                fontWeight={500}
-                                            >
-                                                {label}
-                                            </Typography>
-
-                                            <Typography
-                                                fontSize={12.5}
-                                                fontWeight={600}
-                                                color="#334155"
-                                                sx={{ mt: 0.4, overflowWrap: "anywhere" }}
-                                            >
-                                                {value ?? "-"}
-                                            </Typography>
-                                        </Box>
-                                    ))}
-                                </Box>
-                            </Box>
-
-                            {/* Purpose and Remarks */}
-                            <Box>
-                                <Typography
-                                    fontSize={13}
-                                    fontWeight={700}
-                                    color="#1E293B"
-                                    mb={1.5}
-                                >
-                                    Request Summary
-                                </Typography>
-
-                                <Stack spacing={1.5}>
-                                    <Box>
-                                        <Typography fontSize={11.5} color="#64748B">
-                                            Purpose
-                                        </Typography>
-
-                                        <Typography
-                                            fontSize={12.5}
-                                            color="#334155"
-                                            sx={{ mt: 0.4, whiteSpace: "pre-wrap" }}
-                                        >
-                                            {selectedRequisition.purpose || "-"}
-                                        </Typography>
-                                    </Box>
-
-                                    <Box>
-                                        <Typography fontSize={11.5} color="#64748B">
-                                            Remarks
-                                        </Typography>
-
-                                        <Typography
-                                            fontSize={12.5}
-                                            color="#334155"
-                                            sx={{ mt: 0.4, whiteSpace: "pre-wrap" }}
-                                        >
-                                            {selectedRequisition.remarks || "-"}
-                                        </Typography>
-                                    </Box>
-                                </Stack>
-                            </Box>
-
-                            <Divider />
-
-                            {/* Requested Items */}
-                            <Box>
-                                <Stack
-                                    direction="row"
-                                    justifyContent="space-between"
-                                    alignItems="center"
-                                    mb={1.5}
-                                >
-                                    <Typography
-                                        fontSize={13}
-                                        fontWeight={700}
-                                        color="#1E293B"
-                                    >
-                                        Requested Items
-                                    </Typography>
-
-                                    <Chip
-                                        label={`${selectedRequisition.items?.length || 0} Items`}
-                                        size="small"
-                                        sx={{
-                                            height: 23,
-                                            fontSize: 11,
-                                            fontWeight: 600,
-                                            bgcolor: "#EFF6FF",
-                                            color: "#2563EB",
-                                            borderRadius: 1.5,
-                                        }}
-                                    />
-                                </Stack>
-
-                                {selectedRequisition.items?.length > 0 ? (
-                                    <TableContainer
-                                        component={Paper}
-                                        elevation={0}
-                                        sx={{
-                                            border: "1px solid #E2E8F0",
-                                            borderRadius: 2,
-                                            overflowX: "auto",
-                                        }}
-                                    >
-                                        <Table size="small" sx={{ minWidth: 650 }}>
-                                            <TableHead>
-                                                <TableRow
-                                                    sx={{
-                                                        bgcolor: "#F8FAFC",
-                                                        "& th": {
-                                                            fontSize: 11.5,
-                                                            fontWeight: 700,
-                                                            color: "#64748B",
-                                                            py: 1.25,
-                                                            borderBottom: "1px solid #E2E8F0",
-                                                            whiteSpace: "nowrap",
-                                                        },
-                                                    }}
-                                                >
-                                                    <TableCell width={45}>S.No.</TableCell>
-                                                    <TableCell>Item Details</TableCell>
-                                                    <TableCell align="right">
-                                                        Quantity
-                                                    </TableCell>
-                                                    <TableCell>Reason for Request</TableCell>
-                                                    <TableCell>Remarks</TableCell>
-                                                </TableRow>
-                                            </TableHead>
-
-                                            <TableBody>
-                                                {selectedRequisition.items
-                                                    .filter((item) => item.is_active)
-                                                    .map((item, index) => {
-                                                        const itemName =
-                                                            item.medicine_name ||
-                                                            item.inventory_item_name ||
-                                                            "-";
-
-                                                        const itemCode =
-                                                            item.medicine_code ||
-                                                            item.inventory_item_code ||
-                                                            "-";
-
-                                                        return (
-                                                            <TableRow
-                                                                key={item.id}
-                                                                sx={{
-                                                                    "& td": {
-                                                                        fontSize: 12,
-                                                                        color: "#334155",
-                                                                        py: 1.5,
-                                                                        borderBottom:
-                                                                            "1px solid #F1F5F9",
-                                                                        verticalAlign: "top",
-                                                                    },
-                                                                    "&:last-child td": {
-                                                                        borderBottom: 0,
-                                                                    },
-                                                                }}
-                                                            >
-                                                                <TableCell>
-                                                                    {index + 1}
-                                                                </TableCell>
-
-                                                                <TableCell>
-                                                                    <Typography
-                                                                        fontSize={12.5}
-                                                                        fontWeight={600}
-                                                                        color="#1E293B"
-                                                                    >
-                                                                        {itemName}
-                                                                    </Typography>
-
-                                                                    <Typography
-                                                                        fontSize={11}
-                                                                        color="#64748B"
-                                                                        sx={{ mt: 0.3 }}
-                                                                    >
-                                                                        {itemCode}
-                                                                    </Typography>
-                                                                </TableCell>
-
-                                                                <TableCell align="right">
-                                                                    <Typography
-                                                                        fontSize={12.5}
-                                                                        fontWeight={700}
-                                                                        color="#1E293B"
-                                                                    >
-                                                                        {item.requested_quantity}
-                                                                    </Typography>
-                                                                </TableCell>
-
-                                                                <TableCell>
-                                                                    {item.reason_for_request || "-"}
-                                                                </TableCell>
-
-                                                                <TableCell>
-                                                                    {item.remarks || "-"}
-                                                                </TableCell>
-                                                            </TableRow>
-                                                        );
-                                                    })}
-                                            </TableBody>
-                                        </Table>
-                                    </TableContainer>
-                                ) : (
-                                    <Alert severity="info">
-                                        No active requisition items found.
-                                    </Alert>
-                                )}
-                            </Box>
-
-                            {/* Review Information */}
-                            {selectedRequisition.reviewed_at && (
-                                <>
-                                    <Divider />
-
-                                    <Box>
-                                        <Typography
-                                            fontSize={13}
-                                            fontWeight={700}
-                                            color="#1E293B"
-                                            mb={1.5}
-                                        >
-                                            Review Information
-                                        </Typography>
-
-                                        <Box
-                                            sx={{
-                                                display: "grid",
-                                                gridTemplateColumns: {
-                                                    xs: "1fr",
-                                                    sm: "1fr 1fr",
-                                                },
-                                                gap: 2,
-                                            }}
-                                        >
-                                            <Box>
-                                                <Typography fontSize={11.5} color="#64748B">
-                                                    Reviewed By
-                                                </Typography>
-
-                                                <Typography
-                                                    fontSize={12.5}
-                                                    fontWeight={600}
-                                                    color="#334155"
-                                                    sx={{ mt: 0.4 }}
-                                                >
-                                                    {selectedRequisition.reviewed_by_name || "-"}
-                                                </Typography>
-                                            </Box>
-
-                                            <Box>
-                                                <Typography fontSize={11.5} color="#64748B">
-                                                    Reviewed At
-                                                </Typography>
-
-                                                <Typography
-                                                    fontSize={12.5}
-                                                    fontWeight={600}
-                                                    color="#334155"
-                                                    sx={{ mt: 0.4 }}
-                                                >
-                                                    {new Date(
-                                                        selectedRequisition.reviewed_at
-                                                    ).toLocaleString("en-IN")}
-                                                </Typography>
-                                            </Box>
-                                        </Box>
-
-                                        <Box sx={{ mt: 1.5 }}>
-                                            <Typography fontSize={11.5} color="#64748B">
-                                                Review Remarks
-                                            </Typography>
-
-                                            <Typography
-                                                fontSize={12.5}
-                                                color="#334155"
-                                                sx={{ mt: 0.4, whiteSpace: "pre-wrap" }}
-                                            >
-                                                {selectedRequisition.review_remarks || "-"}
-                                            </Typography>
-                                        </Box>
-                                    </Box>
-                                </>
-                            )}
-                        </Stack>
-                    ) : null}
-                </DialogContent>
-
-                <DialogActions
-                    sx={{
-                        px: 2.5,
-                        py: 1.5,
-                        borderTop: "1px solid #E2E8F0",
-                    }}
-                >
-                    <Button
-                        onClick={closeViewDialog}
-                        variant="outlined"
-                        disabled={detailsLoading}
-                        sx={{
-                            textTransform: "none",
-                            fontSize: 12.5,
-                            borderRadius: 1.8,
-                        }}
-                    >
-                        Close
-                    </Button>
-                </DialogActions>
-            </Dialog>
+                requisition={selectedRequisition}
+                loading={detailsLoading}
+                error={detailsError}
+                StatusChip={StatusChip}
+                PriorityChip={PriorityChip}
+                SectionTitle={SectionTitle}
+                DetailField={DetailField}
+                ITEM_TYPE_LABELS={ITEM_TYPE_LABELS}
+                formatDate={formatDate}
+            />
 
             {/* Deactivate Confirmation */}
+
             <Dialog
                 open={deactivateDialogOpen}
                 onClose={closeDeactivateDialog}
                 maxWidth="xs"
                 fullWidth
+                slotProps={{
+                    paper: {
+                        sx: {
+                            borderRadius: 2.5,
+                        },
+                    },
+                }}
             >
-                <DialogTitle sx={{ fontWeight: 700 }}>
+                <DialogTitle
+                    sx={{
+                        px: 2.5,
+                        pt: 2.5,
+                        pb: 1,
+                        color: "text.primary",
+                        fontSize: 17,
+                        fontWeight: 700,
+                    }}
+                >
                     Deactivate Requisition?
                 </DialogTitle>
 
-                <DialogContent>
-                    <Typography variant="body2" color="text.secondary">
+                <DialogContent sx={{ px: 2.5, py: 1.5 }}>
+                    <Typography
+                        sx={{
+                            color: "text.secondary",
+                            fontSize: 13,
+                            lineHeight: 1.7,
+                        }}
+                    >
                         Are you sure you want to deactivate{" "}
                         <Box
                             component="span"
-                            fontWeight={700}
-                            color="text.primary"
+                            sx={{
+                                color: "text.primary",
+                                fontWeight: 700,
+                            }}
                         >
                             {selectedRequisition?.pr_number}
                         </Box>
@@ -1265,12 +965,23 @@ const PurchaseRequisitionsPage = () => {
                     </Typography>
                 </DialogContent>
 
-                <DialogActions sx={{ px: 3, pb: 2 }}>
+                <DialogActions
+                    sx={{
+                        px: 2.5,
+                        pb: 2,
+                        gap: 1,
+                    }}
+                >
                     <Button
                         onClick={closeDeactivateDialog}
                         color="inherit"
                         disabled={actionLoading}
-                        sx={{ textTransform: "none" }}
+                        sx={{
+                            px: 2,
+                            color: "text.secondary",
+                            fontSize: 12.5,
+                            textTransform: "none",
+                        }}
                     >
                         Cancel
                     </Button>
@@ -1282,23 +993,36 @@ const PurchaseRequisitionsPage = () => {
                         disabled={actionLoading}
                         startIcon={
                             actionLoading ? (
-                                <CircularProgress size={15} color="inherit" />
+                                <CircularProgress
+                                    size={15}
+                                    color="inherit"
+                                />
                             ) : (
                                 <DeleteOutlined />
                             )
                         }
-                        sx={{ textTransform: "none" }}
+                        sx={{
+                            px: 2,
+                            borderRadius: 1.8,
+                            fontSize: 12.5,
+                            textTransform: "none",
+                            boxShadow: "none",
+                        }}
                     >
                         Deactivate
                     </Button>
                 </DialogActions>
             </Dialog>
 
+            {/* Create Requisition */}
+
             <PurchaseRequisitionForm
                 open={createDialogOpen}
                 onClose={handleCreateClose}
                 onCreated={handleCreated}
             />
+
+            {/* Review Requisition */}
 
             <PurchaseRequisitionReviewDialog
                 open={Boolean(reviewRequisition)}
@@ -1308,6 +1032,7 @@ const PurchaseRequisitionsPage = () => {
             />
 
             {/* Snackbar */}
+
             <Snackbar
                 open={snackbar.open}
                 autoHideDuration={4000}
@@ -1321,12 +1046,16 @@ const PurchaseRequisitionsPage = () => {
                     onClose={closeSnackbar}
                     severity={snackbar.severity}
                     variant="filled"
-                    sx={{ width: "100%" }}
+                    sx={{
+                        width: "100%",
+                        alignItems: "center",
+                        fontSize: 12.5,
+                    }}
                 >
                     {snackbar.message}
                 </Alert>
             </Snackbar>
-        </Box>
+        </PageContainer>
     );
 };
 

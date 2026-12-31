@@ -1,5 +1,5 @@
 
-import hospital from "../assets/hospital.png";
+import hospital from "../../assets/hospital.png";
 import {
   HeartPulse,
   Stethoscope,

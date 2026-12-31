@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
     Alert,
@@ -22,13 +22,21 @@ import {
     Typography,
 } from "@mui/material";
 
-import { Close, SaveOutlined } from "@mui/icons-material";
+import {
+    Close,
+    SaveOutlined,
+    InfoOutlined,
+    Inventory2Outlined,
+    NotesOutlined,
+} from "@mui/icons-material";
 
 import { getMedicines } from "../../medicine/api/medicineApi";
 import { getInventoryItems } from "../../pharmacyDirectory/api/inventoryItemsApi";
 
 import { createPurchaseRequisition } from "../api/purchaseRequisitionsApi";
 import PurchaseRequisitionItems from "./PurchaseRequisitionItems";
+
+import { FormDialog } from "../../../components/common";
 
 // ---------------------------------------------------------
 // Helpers
@@ -50,7 +58,13 @@ const createInitialForm = () => ({
     remarks: "",
 });
 
-const getResponseData = (response) => response?.data?.data ?? [];
+const getResponseData = (response) => {
+    const data = response?.data?.data;
+
+    return Array.isArray(data)
+        ? data
+        : data?.results ?? [];
+};
 
 const getLocalDateString = () => {
     const date = new Date();
@@ -84,10 +98,9 @@ const PurchaseRequisitionForm = ({
 
     const isMedicine = formData.item_type === "MEDICINE";
 
-    const selectedMasterLabel = useMemo(
-        () => (isMedicine ? "Medicine" : "Inventory Item"),
-        [isMedicine]
-    );
+    const selectedMasterLabel = isMedicine
+        ? "Medicine"
+        : "Inventory Item";
 
     // -----------------------------------------------------
     // Load master records based on item type
@@ -124,12 +137,15 @@ const PurchaseRequisitionForm = ({
                     );
                 }
             } catch (error) {
-                console.error("Error loading requisition master items:", error);
+                console.error(
+                    "Error loading requisition master items:",
+                    error
+                );
 
                 if (isMounted) {
                     setMasterError(
                         error?.response?.data?.message ||
-                        `Failed to load ${selectedMasterLabel.toLowerCase()} records.`
+                            `Failed to load ${selectedMasterLabel.toLowerCase()} records.`
                     );
                 }
             } finally {
@@ -192,9 +208,9 @@ const PurchaseRequisitionForm = ({
             prev.map((item, i) =>
                 i === index
                     ? {
-                        ...item,
-                        [field]: value,
-                    }
+                          ...item,
+                          [field]: value,
+                      }
                     : item
             )
         );
@@ -236,10 +252,6 @@ const PurchaseRequisitionForm = ({
 
         if (!formData.purpose.trim()) {
             errors.purpose = "Purpose is required.";
-        }
-
-        if (items.length === 0) {
-            setFormError("Add at least one requisition item.");
         }
 
         items.forEach((item, index) => {
@@ -303,7 +315,9 @@ const PurchaseRequisitionForm = ({
             items: items.map((item) => ({
                 ...(isMedicine
                     ? { medicine: Number(item.medicine) }
-                    : { inventory_item: Number(item.inventory_item) }),
+                    : {
+                          inventory_item: Number(item.inventory_item),
+                      }),
                 requested_quantity: Number(item.requested_quantity),
                 reason_for_request: item.reason_for_request.trim(),
                 remarks: item.remarks.trim(),
@@ -319,19 +333,24 @@ const PurchaseRequisitionForm = ({
             const createdRequisition = response?.data?.data;
 
             if (!createdRequisition) {
-                throw new Error("Invalid response received from the server.");
+                throw new Error(
+                    "Invalid response received from the server."
+                );
             }
 
+            resetForm();
             onCreated?.(createdRequisition);
-            handleClose();
         } catch (error) {
-            console.error("Error creating purchase requisition:", error);
+            console.error(
+                "Error creating purchase requisition:",
+                error
+            );
 
             setFormError(
                 error?.response?.data?.message ||
-                error?.response?.data?.detail ||
-                error.message ||
-                "Failed to create purchase requisition."
+                    error?.response?.data?.detail ||
+                    error.message ||
+                    "Failed to create purchase requisition."
             );
         } finally {
             setSubmitting(false);
@@ -342,9 +361,7 @@ const PurchaseRequisitionForm = ({
     // Close and reset
     // -----------------------------------------------------
 
-    const handleClose = () => {
-        if (submitting) return;
-
+    const resetForm = () => {
         setFormData(createInitialForm());
         setItems([createEmptyItem()]);
         setMasterItems([]);
@@ -352,7 +369,12 @@ const PurchaseRequisitionForm = ({
         setFormError("");
         setFieldErrors({});
         setItemErrors([]);
+    };
 
+    const handleClose = () => {
+        if (submitting) return;
+
+        resetForm();
         onClose?.();
     };
 
@@ -366,33 +388,58 @@ const PurchaseRequisitionForm = ({
             onClose={handleClose}
             fullWidth
             maxWidth="md"
-            PaperProps={{
-                sx: {
-                    borderRadius: 2.5,
-                    maxHeight: "92vh",
+            slotProps={{
+                paper: {
+                    sx: {
+                        maxHeight: "92vh",
+                        borderRadius: 2.5,
+                        overflow: "hidden",
+                    },
                 },
             }}
         >
-            <Box component="form" onSubmit={handleSubmit}>
-                <DialogTitle sx={{ pb: 1.5 }}>
+            <Box
+                component="form"
+                onSubmit={handleSubmit}
+                sx={{
+                    display: "flex",
+                    flexDirection: "column",
+                    minHeight: 0,
+                }}
+            >
+                {/* Dialog Header */}
+
+                <DialogTitle
+                    sx={{
+                        px: 2.5,
+                        py: 2,
+                    }}
+                >
                     <Stack
-                        direction="row"
-                        alignItems="center"
-                        justifyContent="space-between"
+                        sx={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 2,
+                        }}
                     >
-                        <Box>
+                        <Box sx={{ minWidth: 0 }}>
                             <Typography
-                                fontSize={19}
-                                fontWeight={700}
-                                color="#1E293B"
+                                sx={{
+                                    color: "text.primary",
+                                    fontSize: 18,
+                                    fontWeight: 700,
+                                }}
                             >
                                 Create Purchase Requisition
                             </Typography>
 
                             <Typography
-                                variant="body2"
-                                color="text.secondary"
-                                mt={0.4}
+                                sx={{
+                                    mt: 0.4,
+                                    color: "text.secondary",
+                                    fontSize: 12,
+                                }}
                             >
                                 Provide the required details and add requisition items.
                             </Typography>
@@ -402,33 +449,49 @@ const PurchaseRequisitionForm = ({
                             size="small"
                             onClick={handleClose}
                             disabled={submitting}
+                            aria-label="Close form"
+                            sx={{
+                                flexShrink: 0,
+                            }}
                         >
-                            <Close />
+                            <Close fontSize="small" />
                         </IconButton>
                     </Stack>
                 </DialogTitle>
 
                 <Divider />
 
-                <DialogContent sx={{ p: 3 }}>
-                    <Stack spacing={3}>
+                {/* Dialog Content */}
+
+                <DialogContent
+                    sx={{
+                        p: {
+                            xs: 2,
+                            sm: 2.5,
+                        },
+                        overflowY: "auto",
+                    }}
+                >
+                    <Stack sx={{ gap: 2.5 }}>
                         {formError && (
-                            <Alert severity="error">
+                            <Alert
+                                severity="error"
+                                sx={{
+                                    borderRadius: 1.8,
+                                    fontSize: 12.5,
+                                }}
+                            >
                                 {formError}
                             </Alert>
                         )}
 
                         {/* General Information */}
-                        <Box>
-                            <Typography
-                                fontWeight={700}
-                                fontSize={14}
-                                color="#334155"
-                                mb={2}
-                            >
-                                General Information
-                            </Typography>
 
+                        <FormDialog
+                            icon={<InfoOutlined fontSize="small" />}
+                            title="General Information"
+                            description="Specify the requisition type, priority and required details."
+                        >
                             <Box
                                 sx={{
                                     display: "grid",
@@ -442,6 +505,7 @@ const PurchaseRequisitionForm = ({
                                 <FormControl
                                     fullWidth
                                     size="small"
+                                    disabled={submitting}
                                 >
                                     <InputLabel>Item Type</InputLabel>
 
@@ -451,7 +515,6 @@ const PurchaseRequisitionForm = ({
                                         onChange={(e) =>
                                             handleItemTypeChange(e.target.value)
                                         }
-                                        disabled={submitting}
                                     >
                                         <MenuItem value="MEDICINE">
                                             Medicine
@@ -467,6 +530,7 @@ const PurchaseRequisitionForm = ({
                                     fullWidth
                                     size="small"
                                     error={Boolean(fieldErrors.priority)}
+                                    disabled={submitting}
                                 >
                                     <InputLabel>Priority</InputLabel>
 
@@ -479,7 +543,6 @@ const PurchaseRequisitionForm = ({
                                                 e.target.value
                                             )
                                         }
-                                        disabled={submitting}
                                     >
                                         <MenuItem value="NORMAL">
                                             Normal
@@ -543,46 +606,48 @@ const PurchaseRequisitionForm = ({
                                     disabled={submitting}
                                 />
                             </Box>
-                        </Box>
-
-                        <Divider />
+                        </FormDialog>
 
                         {/* Requisition Items */}
-                        <Box>
-                            {masterError && (
-                                <Alert
-                                    severity="warning"
-                                    sx={{ mb: 2 }}
-                                >
-                                    {masterError}
-                                </Alert>
-                            )}
 
-                            <PurchaseRequisitionItems
-                                itemType={formData.item_type}
-                                items={items}
-                                masterItems={masterItems}
-                                loading={masterLoading}
-                                onAdd={handleAddItem}
-                                onRemove={handleRemoveItem}
-                                onChange={handleItemChange}
-                                errors={itemErrors}
-                            />
-                        </Box>
+                        <FormDialog
+                            icon={<Inventory2Outlined fontSize="small" />}
+                            title="Requisition Items"
+                            description="Add the medicines or inventory items required for this requisition."
+                        >
+                            <Stack sx={{ gap: 2 }}>
+                                {masterError && (
+                                    <Alert
+                                        severity="warning"
+                                        sx={{
+                                            borderRadius: 1.8,
+                                            fontSize: 12.5,
+                                        }}
+                                    >
+                                        {masterError}
+                                    </Alert>
+                                )}
 
-                        <Divider />
+                                <PurchaseRequisitionItems
+                                    itemType={formData.item_type}
+                                    items={items}
+                                    masterItems={masterItems}
+                                    loading={masterLoading}
+                                    onAdd={handleAddItem}
+                                    onRemove={handleRemoveItem}
+                                    onChange={handleItemChange}
+                                    errors={itemErrors}
+                                />
+                            </Stack>
+                        </FormDialog>
 
-                        {/* Remarks */}
-                        <Box>
-                            <Typography
-                                fontWeight={700}
-                                fontSize={14}
-                                color="#334155"
-                                mb={1.5}
-                            >
-                                Additional Information
-                            </Typography>
+                        {/* Additional Information */}
 
+                        <FormDialog
+                            icon={<NotesOutlined fontSize="small" />}
+                            title="Additional Information"
+                            description="Add any other information relevant to this requisition."
+                        >
                             <TextField
                                 fullWidth
                                 multiline
@@ -599,21 +664,36 @@ const PurchaseRequisitionForm = ({
                                 }
                                 disabled={submitting}
                             />
-                        </Box>
+                        </FormDialog>
                     </Stack>
                 </DialogContent>
 
                 <Divider />
 
-                <DialogActions sx={{ px: 3, py: 2 }}>
+                {/* Dialog Footer */}
+
+                <DialogActions
+                    sx={{
+                        px: {
+                            xs: 2,
+                            sm: 2.5,
+                        },
+                        py: 1.75,
+                        gap: 1,
+                    }}
+                >
                     <Button
                         variant="outlined"
                         color="inherit"
                         onClick={handleClose}
                         disabled={submitting}
                         sx={{
+                            px: 2,
+                            borderRadius: 1.8,
+                            borderColor: "divider",
+                            color: "text.secondary",
+                            fontSize: 12.5,
                             textTransform: "none",
-                            borderRadius: 2,
                         }}
                     >
                         Cancel
@@ -634,13 +714,17 @@ const PurchaseRequisitionForm = ({
                             )
                         }
                         sx={{
-                            textTransform: "none",
-                            borderRadius: 2,
                             px: 2.5,
+                            borderRadius: 1.8,
+                            fontSize: 12.5,
+                            fontWeight: 600,
+                            textTransform: "none",
                             boxShadow: "none",
                         }}
                     >
-                        {submitting ? "Submitting..." : "Submit Requisition"}
+                        {submitting
+                            ? "Submitting..."
+                            : "Submit Requisition"}
                     </Button>
                 </DialogActions>
             </Box>

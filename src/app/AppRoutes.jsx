@@ -16,7 +16,7 @@ import LabUsers from "../features/users/pages/LabUsers";
 import PharmacistUsers from "../features/users/pages/PharmacistUsers";
 import BillingUsers from "../features/users/pages/BillingUsers";
 import ProtectedRoute from "./ProtectedRoute";
-import DashboardLayout from "../layouts/DashBoardLayout";
+import DashboardLayout from "../components/layouts/DashboardLayout";
 import Department from "../features/department/pages/Department";
 import Doctors from "../features/doctors/pages/Doctors";
 import Patients from "../features/patients/pages/Patients";

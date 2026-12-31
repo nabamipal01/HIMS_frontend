@@ -78,6 +78,7 @@ export default function DoctorDepartmentDialog({
     hasPrimaryDepartment = false,
     onClose,
     onSuccess,
+    triggerRef,
 }) {
     const isEditing = Boolean(assignment);
 
@@ -99,6 +100,13 @@ export default function DoctorDepartmentDialog({
 
         setError("");
     }, [open, assignment, hasPrimaryDepartment]);
+
+    const handleClose = () => {
+        // Remove focus from the child dialog before it starts closing.
+        document.activeElement?.blur();
+
+        onClose?.();
+    };
 
     const handleSubmit = async (event) => {
         event.preventDefault();
@@ -127,7 +135,7 @@ export default function DoctorDepartmentDialog({
             }
 
             await onSuccess?.();
-            onClose?.();
+            handleClose();
         } catch (err) {
             setError(getErrorMessage(err));
         } finally {
@@ -138,11 +146,31 @@ export default function DoctorDepartmentDialog({
     return (
         <Dialog
             open={open}
-            onClose={saving ? undefined : onClose}
+            onClose={saving ? undefined : handleClose}
+            disableRestoreFocus
             fullWidth
             maxWidth="sm"
+            slotProps={{
+                paper: {
+                    sx: {
+                        borderRadius: 3,
+                    },
+                },
+                transition: {
+                    onExited: () => {
+                        requestAnimationFrame(() => {
+                            triggerRef?.current?.focus();
+                        });
+                    },
+                },
+            }}
         >
-            <DialogTitle>
+            <DialogTitle
+                sx={{
+                    fontWeight: 700,
+                    fontSize: 18,
+                }}
+            >
                 {isEditing
                     ? "Edit Department Assignment"
                     : "Assign Department"}
@@ -150,7 +178,12 @@ export default function DoctorDepartmentDialog({
 
             <form onSubmit={handleSubmit}>
                 <DialogContent>
-                    <Stack spacing={2} sx={{ pt: 1 }}>
+                    <Stack
+                        sx={{
+                            gap: 2,
+                            pt: 1,
+                        }}
+                    >
                         {error && (
                             <Alert severity="error">
                                 {error}
@@ -166,6 +199,7 @@ export default function DoctorDepartmentDialog({
                                     ""
                                 }
                                 fullWidth
+                                size="small"
                                 disabled
                             />
                         ) : (
@@ -177,7 +211,14 @@ export default function DoctorDepartmentDialog({
                                     setDepartmentId(event.target.value)
                                 }
                                 fullWidth
+                                size="small"
                                 required
+                                disabled={departments.length === 0}
+                                helperText={
+                                    departments.length === 0
+                                        ? "No additional active departments are available for assignment."
+                                        : "Select a department for this doctor."
+                                }
                             >
                                 {departments.map((department) => (
                                     <MenuItem
@@ -207,17 +248,23 @@ export default function DoctorDepartmentDialog({
 
                         {!isEditing && isPrimary && hasPrimaryDepartment && (
                             <Alert severity="info">
-                                Another primary department is already assigned.
-                                The backend must handle the primary-department
-                                rule when this assignment is saved.
+                                The doctor already has a primary department.
+                                The backend should replace the previous primary
+                                assignment when this assignment is saved.
                             </Alert>
                         )}
                     </Stack>
                 </DialogContent>
 
-                <DialogActions sx={{ px: 3, pb: 2 }}>
+                <DialogActions
+                    sx={{
+                        px: 3,
+                        pb: 2,
+                        gap: 1,
+                    }}
+                >
                     <Button
-                        onClick={onClose}
+                        onClick={handleClose}
                         color="inherit"
                         disabled={saving}
                     >

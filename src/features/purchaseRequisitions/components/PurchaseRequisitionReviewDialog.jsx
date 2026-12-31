@@ -11,7 +11,6 @@ import {
     DialogContent,
     DialogTitle,
     Divider,
-    FormControl,
     FormControlLabel,
     Radio,
     RadioGroup,
@@ -47,7 +46,9 @@ const PurchaseRequisitionReviewDialog = ({
         if (!requisition?.id) return;
 
         if (decision === "REJECTED" && !reviewRemarks.trim()) {
-            setErrorMessage("Review remarks are required when rejecting a requisition.");
+            setErrorMessage(
+                "Review remarks are required when rejecting a requisition."
+            );
             return;
         }
 
@@ -67,11 +68,14 @@ const PurchaseRequisitionReviewDialog = ({
 
             onReviewed(updatedRequisition);
         } catch (error) {
-            console.error("Error reviewing purchase requisition:", error);
+            console.error(
+                "Error reviewing purchase requisition:",
+                error
+            );
 
             setErrorMessage(
                 error?.response?.data?.message ||
-                "Failed to submit requisition review."
+                    "Failed to submit requisition review."
             );
         } finally {
             setLoading(false);
@@ -84,60 +88,102 @@ const PurchaseRequisitionReviewDialog = ({
             onClose={loading ? undefined : onClose}
             fullWidth
             maxWidth="sm"
+            slotProps={{
+                paper: {
+                    sx: {
+                        borderRadius: 2.5,
+                    },
+                },
+            }}
         >
-            <DialogTitle sx={{ pb: 1.5 }}>
-                <Typography
-                    fontSize={18}
-                    fontWeight={700}
-                    color="#1E293B"
-                >
-                    Review Purchase Requisition
-                </Typography>
+            {/* Dialog Header */}
 
-                <Typography
-                    fontSize={12}
-                    color="text.secondary"
-                    sx={{ mt: 0.4 }}
-                >
-                    {requisition?.pr_number}
-                </Typography>
+            <DialogTitle
+                sx={{
+                    px: 2.5,
+                    py: 2,
+                }}
+            >
+                <Box>
+                    <Typography
+                        sx={{
+                            fontSize: 18,
+                            fontWeight: 700,
+                            color: "text.primary",
+                        }}
+                    >
+                        Review Purchase Requisition
+                    </Typography>
+
+                    <Typography
+                        sx={{
+                            mt: 0.4,
+                            fontSize: 12,
+                            color: "text.secondary",
+                        }}
+                    >
+                        {requisition?.pr_number}
+                    </Typography>
+                </Box>
             </DialogTitle>
 
             <Divider />
 
-            <DialogContent sx={{ py: 2.5 }}>
-                <Stack spacing={2.5}>
+            {/* Dialog Content */}
+
+            <DialogContent
+                sx={{
+                    px: 2.5,
+                    py: 2.5,
+                }}
+            >
+                <Stack
+                    sx={{
+                        gap: 2.5,
+                    }}
+                >
+                    {/* Current Status */}
+
                     <Box
                         sx={{
                             p: 1.5,
-                            border: "1px solid #E2E8F0",
+                            border: "1px solid",
+                            borderColor: "divider",
                             borderRadius: 2,
-                            bgcolor: "#F8FAFC",
+                            bgcolor: "background.default",
                         }}
                     >
                         <Typography
-                            fontSize={11.5}
-                            color="#64748B"
+                            sx={{
+                                fontSize: 11.5,
+                                color: "text.secondary",
+                            }}
                         >
                             Current Status
                         </Typography>
 
                         <Typography
-                            fontSize={13}
-                            fontWeight={600}
-                            color="#D97706"
-                            sx={{ mt: 0.5 }}
+                            sx={{
+                                mt: 0.5,
+                                fontSize: 13,
+                                fontWeight: 600,
+                                color: "warning.main",
+                            }}
                         >
                             {requisition?.status || "Pending"}
                         </Typography>
                     </Box>
 
+                    {/* Review Decision */}
+
                     <Box>
                         <Typography
-                            fontSize={13}
-                            fontWeight={700}
-                            color="#1E293B"
-                            mb={1}
+                            sx={{
+                                mb: 1,
+                                fontSize: 13,
+                                fontWeight: 700,
+                                color: "text.primary",
+                            }}
                         >
                             Review Decision
                         </Typography>
@@ -156,18 +202,20 @@ const PurchaseRequisitionReviewDialog = ({
                                     <Radio
                                         size="small"
                                         sx={{
-                                            color: "#15803D",
+                                            color: "success.main",
                                             "&.Mui-checked": {
-                                                color: "#15803D",
+                                                color: "success.main",
                                             },
                                         }}
                                     />
                                 }
                                 label={
                                     <Typography
-                                        fontSize={13}
-                                        fontWeight={600}
-                                        color="#15803D"
+                                        sx={{
+                                            fontSize: 13,
+                                            fontWeight: 600,
+                                            color: "success.main",
+                                        }}
                                     >
                                         Approve
                                     </Typography>
@@ -180,18 +228,20 @@ const PurchaseRequisitionReviewDialog = ({
                                     <Radio
                                         size="small"
                                         sx={{
-                                            color: "#DC2626",
+                                            color: "error.main",
                                             "&.Mui-checked": {
-                                                color: "#DC2626",
+                                                color: "error.main",
                                             },
                                         }}
                                     />
                                 }
                                 label={
                                     <Typography
-                                        fontSize={13}
-                                        fontWeight={600}
-                                        color="#DC2626"
+                                        sx={{
+                                            fontSize: 13,
+                                            fontWeight: 600,
+                                            color: "error.main",
+                                        }}
                                     >
                                         Reject
                                     </Typography>
@@ -199,6 +249,8 @@ const PurchaseRequisitionReviewDialog = ({
                             />
                         </RadioGroup>
                     </Box>
+
+                    {/* Review Remarks */}
 
                     <TextField
                         fullWidth
@@ -229,25 +281,45 @@ const PurchaseRequisitionReviewDialog = ({
                         }}
                     />
 
+                    {/* Rejection Warning */}
+
                     {decision === "REJECTED" && (
-                        <Alert severity="warning">
+                        <Alert
+                            severity="warning"
+                            sx={{
+                                borderRadius: 1.8,
+                                fontSize: 12.5,
+                            }}
+                        >
                             Rejection remarks are required before submitting.
                         </Alert>
                     )}
 
+                    {/* Error Message */}
+
                     {errorMessage && (
-                        <Alert severity="error">
+                        <Alert
+                            severity="error"
+                            sx={{
+                                borderRadius: 1.8,
+                                fontSize: 12.5,
+                            }}
+                        >
                             {errorMessage}
                         </Alert>
                     )}
                 </Stack>
             </DialogContent>
 
+            <Divider />
+
+            {/* Dialog Footer */}
+
             <DialogActions
                 sx={{
                     px: 2.5,
-                    py: 1.5,
-                    borderTop: "1px solid #E2E8F0",
+                    py: 1.75,
+                    gap: 1,
                 }}
             >
                 <Button
@@ -255,8 +327,11 @@ const PurchaseRequisitionReviewDialog = ({
                     disabled={loading}
                     color="inherit"
                     sx={{
-                        textTransform: "none",
+                        px: 2,
+                        borderRadius: 1.8,
+                        color: "text.secondary",
                         fontSize: 12.5,
+                        textTransform: "none",
                     }}
                 >
                     Cancel
@@ -269,14 +344,18 @@ const PurchaseRequisitionReviewDialog = ({
                     color={decision === "REJECTED" ? "error" : "success"}
                     startIcon={
                         loading ? (
-                            <CircularProgress size={15} color="inherit" />
+                            <CircularProgress
+                                size={15}
+                                color="inherit"
+                            />
                         ) : undefined
                     }
                     sx={{
-                        textTransform: "none",
+                        px: 2.5,
+                        borderRadius: 1.8,
                         fontSize: 12.5,
                         fontWeight: 600,
-                        borderRadius: 1.8,
+                        textTransform: "none",
                         boxShadow: "none",
                     }}
                 >

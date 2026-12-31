@@ -6,13 +6,6 @@ import {
     createMedicine,
     patchMedicine,
 } from "../api/medicineApi";
-import {
-    RefreshCw,
-    Eye,
-    Pencil,
-    CircleSlash,
-    EyeOff,
-} from "lucide-react";
 
 import { getMedicineCategories } from "../../pharmacyDirectory/api/medicineCategoriesApi";
 import { getManufacturers } from "../../pharmacyDirectory/api/manufacturersApi";
@@ -70,19 +63,39 @@ const fields = [
 ];
 
 const extractData = (response) => {
-    const result = response?.data;
-    return result?.data ?? result;
+    const data = response?.data;
+
+    if (Array.isArray(data?.data)) return data.data;
+    if (Array.isArray(data)) return data;
+
+    return data?.data ?? data ?? null;
 };
 
 const normalizeMedicine = (medicine = {}) => ({
     ...initialForm,
     ...medicine,
-    category: medicine.category ?? "",
-    manufacturer: medicine.manufacturer ?? "",
-    supplier: medicine.supplier ?? "",
+
+    category: medicine.category != null
+        ? String(medicine.category)
+        : "",
+
+    manufacturer: medicine.manufacturer != null
+        ? String(medicine.manufacturer)
+        : "",
+
+    supplier: medicine.supplier != null
+        ? String(medicine.supplier)
+        : "",
+
     pack_size: medicine.pack_size ?? 1,
-    manufacturing_date: formatDate(medicine.manufacturing_date),
-    expiry_date: formatDate(medicine.expiry_date),
+
+    manufacturing_date: formatDate(
+        medicine.manufacturing_date
+    ),
+
+    expiry_date: formatDate(
+        medicine.expiry_date
+    ),
 });
 
 export default function Medicine() {
@@ -276,32 +289,21 @@ export default function Medicine() {
 
         const payload = { ...form };
 
-        // Convert numeric foreign keys and pack size.
+        // Convert foreign keys to numbers.
         for (const key of ["category", "manufacturer", "supplier"]) {
-            if (payload[key] === "") {
-                payload[key] = null;
-            } else if (payload[key] !== null) {
-                payload[key] = Number(payload[key]);
-            }
+            payload[key] = payload[key]
+                ? Number(payload[key])
+                : null;
         }
 
+        // Convert pack size to a number.
         payload.pack_size = Number(payload.pack_size);
 
-        if (modal === "create") {
-            if (!form.medicine_code.trim()) {
-                setError("Medicine code is required.");
-                return;
-            }
-        }
-
-        if (!form.description.trim()) {
-            setError("Description cannot be blank.");
-            return;
-        }
-
-        // Send blank optional dates as null.
+        // Send empty optional dates as null.
         for (const key of ["manufacturing_date", "expiry_date"]) {
-            if (!payload[key]) payload[key] = null;
+            if (!payload[key]) {
+                payload[key] = null;
+            }
         }
 
         try {
@@ -315,6 +317,7 @@ export default function Medicine() {
 
             setModal("");
             setSelectedMedicine(null);
+
             await loadMedicines();
         } catch (err) {
             setError(
@@ -338,12 +341,20 @@ export default function Medicine() {
         }
 
         const filteredMedicines = allMedicines.filter((medicine) => {
-            const medicineName = String(medicine.medicine_name ?? "").toLowerCase();
-            const medicineCode = String(medicine.medicine_code ?? "").toLowerCase();
+            const searchableValues = [
+                medicine.medicine_code,
+                medicine.medicine_name,
+                medicine.generic_name,
+                medicine.brand_name,
+                medicine.category_name,
+                medicine.manufacturer_name,
+                medicine.supplier_name,
+                medicine.active_ingredient,
+                medicine.dosage_form,
+            ];
 
-            return (
-                medicineName.includes(query) ||
-                medicineCode.includes(query)
+            return searchableValues.some((value) =>
+                String(value ?? "").toLowerCase().includes(query)
             );
         });
 
